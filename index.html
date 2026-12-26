@@ -77,6 +77,20 @@ footer{border-top:3px solid #fff;color:#dbe7ff;font-weight:800}
 footer a{color:#fff;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:719px){.hero img{padding:16px 10px;border-width:3px;box-shadow:6px 6px 0 rgba(255,255,255,.92)}h2{font-size:26px}.marquee{margin-inline:-18px}}
 @media(prefers-reduced-motion:reduce){.marquee div{animation:none}.card{transition:none}}
+
+/* card press: katak wobble */
+.card{-webkit-tap-highlight-color:transparent;cursor:pointer}
+@keyframes cardKatak{
+ 0%{transform:rotate(var(--tilt,0deg)) translateY(0)}
+ 25%{transform:rotate(calc(var(--tilt,0deg) * -2.4)) translateY(3px) scale(.985)}
+ 50%{transform:rotate(calc(var(--tilt,0deg) * 2)) translateY(-2px) scale(1.01)}
+ 75%{transform:rotate(calc(var(--tilt,0deg) * -1.2)) translateY(1px)}
+ 100%{transform:rotate(var(--tilt,0deg)) translateY(0)}
+}
+.grid .card:nth-child(odd){--tilt:-1deg}
+.grid .card:nth-child(even){--tilt:1deg}
+.card.katak{animation:cardKatak .38s cubic-bezier(.2,1.6,.4,1)}
+@media(prefers-reduced-motion:reduce){.card.katak{animation:none}}
 </style>
 </head>
 <body id="top">
@@ -159,6 +173,25 @@ footer a{color:#fff;text-decoration:underline;text-underline-offset:3px}
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.15});
     document.querySelectorAll('.fade').forEach(function(el){io.observe(el);});
   }else{document.querySelectorAll('.fade').forEach(function(el){el.classList.add('in');});}
+
+  document.querySelectorAll('.card').forEach(function(card){
+    function wobble(){
+      card.classList.remove('katak');
+      void card.offsetWidth;
+      card.classList.add('katak');
+    }
+    card.addEventListener('pointerdown',wobble);
+    card.addEventListener('animationend',function(){card.classList.remove('katak');});
+    if(card.tagName==='A'){
+      card.addEventListener('click',function(e){
+        if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+        e.preventDefault();
+        wobble();
+        var href=card.href;
+        setTimeout(function(){window.location.href=href;},230);
+      });
+    }
+  });
 })();
 </script>
 </body>
