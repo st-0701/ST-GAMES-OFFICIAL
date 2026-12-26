@@ -252,6 +252,13 @@
         <button type="button" id="siteSearchBtn">検索</button>
         <button type="button" id="webSearchBtn" title="ウェブ全体を検索">ウェブ検索</button>
       </div>
+      <div id="webResults" style="display:none;margin-top:14px;background:#fff;border:1px solid #c6cedb;border-radius:12px;padding:14px;text-align:left">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b>ウェブ検索結果</b>
+          <button type="button" id="webClose" style="background:none;border:none;font-size:18px;cursor:pointer">×</button>
+        </div>
+        <div id="webList" style="margin-top:8px;font-size:14px;line-height:1.6"></div>
+      </div>
       <div class="byline"><span class="avatar">攻</span>
         <span>S.T.GAMES攻略班<br>最終更新日：2026.12.24</span></div>
 
@@ -471,8 +478,41 @@ document.querySelectorAll(".ad-box").forEach(function(box, bi) {
   function webSearch() {
     var q = input.value.trim();
     if (!q) { input.focus(); return; }
-    window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank", "noopener");
+    var box = document.getElementById("webResults");
+    var list = document.getElementById("webList");
+    box.style.display = "block";
+    list.textContent = "検索中…";
+    box.scrollIntoView({behavior: "smooth"});
+    var url = "https://ja.wikipedia.org/w/api.php?action=query&list=search&srlimit=8&format=json&origin=*&srsearch=" + encodeURIComponent(q);
+    fetch(url).then(function(r){ return r.json(); }).then(function(d){
+      var hits = (d.query && d.query.search) || [];
+      if (!hits.length) { list.textContent = "結果が見つかりませんでした。"; return; }
+      list.innerHTML = "";
+      hits.forEach(function(h){
+        var div = document.createElement("div");
+        div.style.cssText = "padding:10px 0;border-bottom:1px solid #eef1f6";
+        var a = document.createElement("a");
+        a.href = "https://ja.wikipedia.org/wiki/" + encodeURIComponent(h.title);
+        a.target = "_blank"; a.rel = "noopener";
+        a.textContent = h.title;
+        a.style.cssText = "color:#1668b4;font-weight:bold;text-decoration:none";
+        var p = document.createElement("div");
+        p.style.color = "#5a6577";
+        p.innerHTML = h.snippet + "…";
+        div.appendChild(a); div.appendChild(p); list.appendChild(div);
+      });
+      var more = document.createElement("a");
+      more.href = "https://www.google.com/search?q=" + encodeURIComponent(q);
+      more.target = "_blank"; more.rel = "noopener";
+      more.textContent = "Googleでもっと検索する";
+      more.style.cssText = "display:block;margin-top:12px;color:#1668b4;font-weight:bold";
+      list.appendChild(more);
+    }).catch(function(){ list.textContent = "検索に失敗しました。通信を確認してください。"; });
   }
+  var webClose = document.getElementById("webClose");
+  if (webClose) webClose.addEventListener("click", function(){
+    document.getElementById("webResults").style.display = "none";
+  });
   if (webBtn) webBtn.addEventListener("click", webSearch);
   input.addEventListener("keydown", function(e) { if (e.key === "Enter") run(); });
   input.addEventListener("input", function() { if (!input.value.trim()) run(); });
