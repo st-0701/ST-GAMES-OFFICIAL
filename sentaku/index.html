@@ -77,13 +77,13 @@ body:not([data-view="whole"]) .viewhint{transform:translate(-50%,0);visibility:v
  box-shadow:inset 0 1px 0 #fff,inset -14px 0 28px rgba(80,70,55,.16),inset 12px 0 24px rgba(255,255,255,.55),0 26px 55px rgba(45,42,36,.30);
  border:1px solid rgba(90,85,75,.28);will-change:transform}
 .machine:before{content:"";position:absolute;left:14px;right:14px;top:8px;height:7px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(0,0,0,.06))}
-.top{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;margin-top:8px}
+.top{display:grid;grid-template-columns:1fr;gap:10px;align-items:start;margin-top:8px}
 .brand{font-size:clamp(19px,4.6vw,27px);font-weight:800;letter-spacing:.015em;color:#23272e;line-height:1}
 .model{margin-top:6px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#6d7278}
-.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .badges span{font-size:10px;font-weight:900;letter-spacing:.04em;color:#4b5560;border:1px solid rgba(70,80,90,.28);border-radius:5px;padding:3px 6px;background:rgba(255,255,255,.42)}
 .badges .nano{color:#087f9c;border-color:rgba(8,127,156,.4)}
-.panel{width:min(47vw,258px);background:linear-gradient(160deg,#202936,#0c1017 65%);color:#eef6ff;border-radius:14px;padding:11px 12px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 18px rgba(20,25,35,.25);border:1px solid rgba(255,255,255,.14)}
+.panel{width:100%;background:linear-gradient(160deg,#202936,#0c1017 65%);color:#eef6ff;border-radius:14px;padding:11px 12px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 18px rgba(20,25,35,.25);border:1px solid rgba(255,255,255,.14)}
 .panel .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #phase{font-size:15px;font-weight:900;letter-spacing:.08em}
 #remain{font-size:27px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
@@ -136,12 +136,61 @@ footer{max-width:760px;margin:22px auto 0;padding:0 18px 30px;color:#777d84;font
 footer a{color:#5d6b7a}
 @media(max-width:560px){
  header{padding:13px 14px 0}.machine{padding:15px 14px 24px;border-radius:20px}
- .top{grid-template-columns:.82fr 1.18fr;gap:8px}.panel{width:100%;padding:9px}
+ .top{grid-template-columns:1fr;gap:8px}.panel{width:100%;padding:9px}
  .brand{font-size:18px}.model{font-size:9px}.badges span{font-size:8.5px;padding:2px 4px}
  #remain{font-size:21px}#phase{font-size:12px}
  .badges{margin-top:7px}.doorwrap{width:94%;margin-top:18px}
  .under{font-size:9px}.drawer{padding:6px 7px}
 }
+
+.panel{position:relative;overflow:hidden;background:linear-gradient(150deg,#0a1220,#04070d 55%,#081120);
+ border:1px solid rgba(140,190,230,.28);border-radius:16px;color:#eaf6ff;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -14px 28px rgba(0,0,0,.65),0 10px 24px rgba(10,20,35,.28);
+ padding:10px;min-width:0}
+.panel::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(112deg,transparent 22%,rgba(255,255,255,.14) 36%,rgba(255,255,255,.03) 48%,transparent 60%)}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs button{flex:1;background:rgba(255,255,255,.06);color:#9fc4e2;border:1px solid rgba(150,200,240,.16);
+ border-radius:99px;padding:5px 2px;font-size:10px;font-weight:800;cursor:pointer}
+.tabs button.on{background:linear-gradient(180deg,#1e9be0,#0d6fb8);color:#fff;box-shadow:0 0 12px rgba(40,170,255,.55)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cards button{position:relative;overflow:hidden;white-space:nowrap;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));
+ color:#eaf6ff;border:1px solid rgba(150,200,240,.18);border-radius:12px;padding:8px 4px 7px;
+ font-size:11px;font-weight:900;cursor:pointer;text-align:center}
+.cards button small{display:block;color:#8fd8ff;font-size:9px;font-weight:700;margin-top:2px}
+.cards button.on{border-color:#3fd0ff;background:linear-gradient(180deg,rgba(30,160,230,.4),rgba(10,90,160,.35));
+ box-shadow:0 0 14px rgba(50,190,255,.5)}
+.qset{display:flex;gap:5px;margin-top:8px;align-items:stretch}
+.qset button{position:relative;overflow:hidden;flex:1;background:rgba(255,255,255,.06);color:#b9d9f2;
+ border:1px solid rgba(150,200,240,.16);border-radius:10px;padding:6px 2px;font-size:9px;font-weight:800;cursor:pointer}
+.qset button.on{color:#7dffd4;border-color:rgba(90,255,205,.5);box-shadow:0 0 10px rgba(60,255,200,.35)}
+.qset .startkey{flex:1.25;background:linear-gradient(180deg,#2fe08a,#0fa968);color:#fff;font-size:12px;
+ border:none;box-shadow:0 0 16px rgba(50,230,150,.55)}
+.rungrid{display:grid;grid-template-columns:64px 1fr 76px;gap:8px;align-items:center}
+.runsteps{display:flex;flex-direction:column;gap:4px}
+.runsteps span{font-size:10px;font-weight:800;color:#5f7d99;padding:3px 6px;border-radius:99px;background:rgba(255,255,255,.04)}
+.runsteps span.on{color:#fff;background:linear-gradient(90deg,#1e9be0,#0d6fb8);box-shadow:0 0 10px rgba(40,170,255,.6)}
+.runsteps span.done{color:#7dffd4}
+.bigremain{text-align:center}
+.bigremain .lab{font-size:10px;color:#8fd8ff;font-weight:800}
+.bigremain .num{font-size:44px;white-space:nowrap;font-weight:900;line-height:1.05;text-shadow:0 0 18px rgba(90,200,255,.65)}
+.bigremain .num small{font-size:15px}
+.bigremain .fin{font-size:11px;color:#b9d9f2;font-weight:700}
+.status{display:flex;flex-direction:column;gap:4px}
+.status span{font-size:9px;font-weight:800;color:#9fc4e2;background:rgba(255,255,255,.05);
+ border:1px solid rgba(150,200,240,.14);border-radius:8px;padding:4px 6px}
+.status span b{color:#7dffd4}
+.status button{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(150,200,240,.25);
+ border-radius:9px;padding:6px 2px;font-size:10px;font-weight:900;cursor:pointer}
+.ripple{position:absolute;border-radius:50%;background:rgba(140,225,255,.45);transform:scale(0);
+ animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+.zoompanel{max-width:560px;width:94vw;background:linear-gradient(150deg,#0a1220,#04070d 55%,#081120);
+ color:#eaf6ff;border:1px solid rgba(140,190,230,.3)}
+.zoompanel h2{color:#fff}.zoompanel .sub{color:#8fd8ff}
+.sliders{display:grid;gap:10px;margin-top:14px;text-align:left}
+.sliders label{font-size:12px;font-weight:800;color:#b9d9f2;display:grid;gap:4px}
+.sliders input{width:100%;accent-color:#22b8f0}
 </style>
 </head>
 <body data-view="whole">
@@ -162,25 +211,43 @@ footer a{color:#5d6b7a}
           <div class="model">ななめドラム洗濯乾燥機</div>
           <div class="badges"><span>洗濯 12kg</span><span>乾燥 6kg</span><span class="nano">除菌エアー</span><span>自動投入</span><span>ヒートポンプ乾燥</span></div>
         </div>
-        <div class="panel" aria-label="カラー液晶タッチパネル">
-          <div class="row"><span id="phase">洗い</span><span id="remain">38<small> 分</small></span></div>
-          <div id="finish">終了予定 --:--</div><div id="rpm" style="font-size:10px;color:#7fd8ff;font-weight:800;text-align:right"></div>
-          <div class="progress"><div id="bar"></div></div>
-          <div class="steps" id="steps"><span>洗い</span><span>すすぎ</span><span>脱水</span><span>乾燥</span></div>
-          <div class="courses" id="courses">
-            <button type="button" data-course="omakase" class="on">洗濯乾燥</button>
-            <button type="button" data-course="washonly">洗濯のみ</button>
-            <button type="button" data-course="dryonly">乾燥のみ</button>
-            <button type="button" data-course="oshare">おしゃれ着</button>
-            <button type="button" data-course="mofu">毛布</button>
-            <button type="button" data-course="dassui">脱水のみ</button>
+        <div class="panel" id="lcd" aria-label="フルカラー液晶タッチパネル">
+          <div id="screenStandby">
+            <div class="tabs" id="tabs">
+              <button type="button" data-tab="wash">洗濯</button>
+              <button type="button" data-tab="washdry" class="on">洗濯乾燥</button>
+              <button type="button" data-tab="dry">乾燥</button>
+              <button type="button" data-tab="care">清潔・ケア</button>
+            </div>
+            <div class="cards" id="cards"></div>
+            <div class="qset">
+              <button type="button" id="qAuto" class="on">自動投入<br>洗剤・柔軟剤</button>
+              <button type="button" id="qWarm">温水ミスト</button>
+              <button type="button" id="qNano" class="on">除菌エアー</button>
+              <button type="button" id="qTimer">予約タイマー<br><span id="timerVal">なし</span></button>
+              <button type="button" class="startkey" id="startKey">スタート</button>
+            </div>
           </div>
-          <div class="settings">
-            <button type="button" id="warmBtn">温水 60℃</button>
-            <button type="button" id="nanoBtn" class="on">除菌エアー</button>
-            <button type="button" id="panelSoundBtn">音 OFF</button>
+          <div id="screenRun" hidden>
+            <div class="rungrid">
+              <div class="runsteps" id="runSteps"></div>
+              <div class="bigremain">
+                <div class="lab" id="phase">洗い</div>
+                <div class="num">あと <span id="remain">38</span><small> 分</small></div>
+                <div class="fin" id="finish">終了予定 --:--</div>
+                <div class="fin" id="rpm"></div>
+              </div>
+              <div class="status">
+                <span id="stAuto">自動投入 <b>済</b></span>
+                <span id="stTemp">庫内 --℃ / --%</span>
+                <span id="stEco">エコ運転中</span>
+                <span id="stLock">ドアロック中</span>
+                <button type="button" id="runPause">一時停止</button>
+                <button type="button" id="runChange">コース変更</button>
+              </div>
+            </div>
+            <div class="progress"><div id="bar"></div></div>
           </div>
-          <button type="button" id="startBtn">一時停止</button>
         </div>
       </div>
       <div class="doorwrap">
@@ -204,8 +271,8 @@ footer a{color:#5d6b7a}
   <div class="viewhint" id="viewhint"></div>
   <button type="button" id="backBtn">全体に戻る</button>
   <div class="modalback" id="modalBack" role="dialog" aria-modal="true" aria-label="運転を選ぶ">
-    <div class="modal">
-      <h2>運転を選ぶ</h2>
+    <div class="modal zoompanel">
+      <h2>操作パネル</h2>
       <p class="sub" id="modalSub">コースを選んでスタート</p>
       <div class="grid" id="modalCourses">
         <button type="button" data-course="omakase">洗濯乾燥<small>洗いから乾燥までおまかせ</small></button>
@@ -213,12 +280,21 @@ footer a{color:#5d6b7a}
         <button type="button" data-course="dryonly">乾燥のみ<small>はやふわ乾燥＋除菌エアー</small></button>
         <button type="button" data-course="oshare">おしゃれ着<small>やさしく洗って乾かす</small></button>
         <button type="button" data-course="mofu">毛布<small>大きなものもふんわり</small></button>
+        <button type="button" data-course="fast">おいそぎ<small>短時間で洗って乾かす</small></button>
+        <button type="button" data-course="thorough">念入り<small>じっくり洗う</small></button>
+        <button type="button" data-course="tub">槽洗浄<small>槽のカビ・汚れを落とす</small></button>
         <button type="button" data-course="dassui">脱水のみ<small>バランス調整から高速脱水</small></button>
       </div>
       <div class="opts">
         <button type="button" id="mWarm">温水 60℃</button>
         <button type="button" id="mNano">除菌エアー</button>
         <button type="button" id="mSound">音 OFF</button>
+      </div>
+      <div class="sliders">
+        <label>洗い時間 <input type="range" id="cusWash" min="60" max="160" value="100"></label>
+        <label>すすぎ回数 <input type="range" id="cusRinse" min="1" max="4" step="1" value="2"></label>
+        <label>脱水時間 <input type="range" id="cusSpin" min="60" max="160" value="100"></label>
+        <label>乾燥加減 <input type="range" id="cusDry" min="60" max="160" value="100"></label>
       </div>
       <div class="actions">
         <button type="button" id="modalStart">スタート</button>
@@ -310,15 +386,33 @@ const COURSES={
    {name:"洗い",sec:52,min:16,water:.30,foam:1,speed:1},
    {name:"すすぎ",sec:38,min:10,water:.42,foam:.25,speed:.85},
    {name:"脱水",sec:34,min:6,water:.02,foam:0,speed:1}]},
+ fast:{label:"おいそぎ",phases:[
+   {name:"洗い",sec:26,min:8,water:.3,foam:.9,speed:1.15},
+   {name:"すすぎ",sec:20,min:5,water:.42,foam:.2,speed:1},
+   {name:"脱水",sec:24,min:4,water:.02,foam:0,speed:1.1},
+   {name:"乾燥",sec:30,min:4,water:0,foam:0,speed:.8,dry:1}]},
+ thorough:{label:"念入り",phases:[
+   {name:"洗い",sec:70,min:24,water:.36,foam:1,speed:.9},
+   {name:"すすぎ",sec:52,min:14,water:.46,foam:.3,speed:.8},
+   {name:"脱水",sec:40,min:8,water:.02,foam:0,speed:1},
+   {name:"乾燥",sec:54,min:10,water:0,foam:0,speed:.7,dry:1}]},
+ tub:{label:"槽洗浄",phases:[
+   {name:"洗い",sec:60,min:30,water:.62,foam:1.2,speed:.8},
+   {name:"すすぎ",sec:40,min:15,water:.55,foam:.15,speed:.8},
+   {name:"脱水",sec:30,min:6,water:.02,foam:0,speed:1}]},
  dryonly:{label:"乾燥のみ",phases:[
    {name:"乾燥",sec:56,min:45,water:0,foam:0,speed:.78,dry:1}]}
 };
 let nanoOn=true,warmOn=false;
 let courseKey="omakase",phaseIdx=0,phaseT=0,finished=0,paused=false;
 const phase=()=>COURSES[courseKey].phases[phaseIdx];
+const custom={wash:1,rinse:2,spin:1,dry:1};
+function phaseSec(q){q=q||phase();
+  const m=q.name==="洗い"?custom.wash:q.name==="すすぎ"?custom.rinse/2:q.name==="脱水"?custom.spin:q.dry?custom.dry:1;
+  return q.sec*m}
 function totalMinLeft(){
   const ph=COURSES[courseKey].phases;let m=0;
-  for(let i=phaseIdx;i<ph.length;i++)m+= i===phaseIdx? ph[i].min*(1-phaseT/ph[i].sec):ph[i].min;
+  for(let i=phaseIdx;i<ph.length;i++)m+= i===phaseIdx? ph[i].min*(1-phaseT/phaseSec(ph[i])):ph[i].min;
   return Math.max(0,Math.ceil(m));
 }
 /* ---------- soft-body clothes ---------- */
@@ -414,7 +508,7 @@ function targetOmega(dt){
       const c=phaseT%2.6;
       return (c<1.1?2.5*Math.sin(c/1.1*Math.PI):0)*p.speed;
     }
-    const tt=(phaseT-8)/Math.max(1,p.sec-8);
+    const tt=(phaseT-8)/Math.max(1,phaseSec(p)-8);
     const step=tt<.18?.34:tt<.42?.62:tt<.82?1:Math.max(0,1-(tt-.82)/.18);
     return 7.6*step*clamp(tt/.1,0,1)*p.speed;
   }
@@ -1057,16 +1151,23 @@ function updateUI(now){
   const p=phase(),ph=COURSES[courseKey].phases;
   $("phase").textContent=subPhase();
   $("rpm").textContent=finished>0?"":Math.round(Math.abs(omega)*9.55*7)+"回転/分";
-  $("remain").innerHTML=(finished>0?0:totalMinLeft())+"<small> 分</small>";
+  $("remain").textContent=finished>0?0:totalMinLeft();
   const end=new Date(Date.now()+totalMinLeft()*60000);
   $("finish").textContent=finished>0?"ドアロック解除":"終了予定 "+end.getHours()+":"+String(end.getMinutes()).padStart(2,"0");
-  let done=0,total=0;ph.forEach((q,i)=>{total+=q.sec;if(i<phaseIdx)done+=q.sec;else if(i===phaseIdx)done+=phaseT});
+  let done=0,total=0;ph.forEach((q,i)=>{total+=phaseSec(q);if(i<phaseIdx)done+=phaseSec(q);else if(i===phaseIdx)done+=phaseT});
   $("bar").style.width=(finished>0?100:done/total*100)+"%";
-  [...$("steps").children].forEach((el,i)=>{
-    el.textContent=ph[i]?ph[i].name:"";
-    el.className=finished>0||i<phaseIdx?"done":i===phaseIdx?"on":"";
-    el.style.display=ph[i]?"":"none";
+  const rs=$("runSteps");
+  if(rs.dataset.course!==courseKey){rs.dataset.course=courseKey;
+    rs.innerHTML=["給水",...ph.map(q=>q.name)].map(n=>`<span>${n}</span>`).join("");}
+  [...rs.children].forEach((el,i)=>{
+    const idx=i-1;
+    el.className=finished>0||idx<phaseIdx?"done":idx===phaseIdx?"on":"";
   });
+  const temp=p.dry?Math.round(48+Math.sin(simT*.3)*4):warmOn?42:24;
+  const hum=p.dry?Math.round(38+Math.sin(simT*.23)*6):Math.round(82-waterLevel*20);
+  $("stTemp").textContent=`庫内 ${temp}℃ / ${hum}%`;
+  $("stLock").textContent=finished>0?"ドアロック解除":"ドアロック中";
+  $("runPause").textContent=paused?"再開":"一時停止";
   $("lock").textContent=finished>0?"ドアロック解除":"ドアロック中";
   $("lock").className="lock"+(finished>0?" open":"");
   $("watch").textContent="眺めた時間 "+fmtWatch();
@@ -1074,12 +1175,79 @@ function updateUI(now){
   const txt=`ドラム式洗濯機の中を${Math.max(1,Math.round(watchSec/60))}分眺めました。あらふわ洗濯機`;
   $("share").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(txt)+"&url="+encodeURIComponent("https://st-0701.github.io/ST-GAMES-OFFICIAL/sentaku/");
 }
-$("courses").addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b)return;
-  courseKey=b.dataset.course;phaseIdx=0;phaseT=0;finished=0;dirTimer=0;
-  [...$("courses").children].forEach(x=>x.classList.toggle("on",x===b));
-  buildClothes(false);initFog();
+/* ---------- LCD touch panel ---------- */
+const CARDS=[
+ {key:"omakase",name:"標準",sub:"約38分・12kg",tabs:["washdry"]},
+ {key:"washonly",name:"標準洗濯",sub:"約32分・12kg",tabs:["wash"]},
+ {key:"fast",name:"おいそぎ",sub:"約21分・6kg",tabs:["wash","washdry"]},
+ {key:"thorough",name:"念入り",sub:"約56分・10kg",tabs:["wash","washdry"]},
+ {key:"oshare",name:"おしゃれ着",sub:"約34分・3kg",tabs:["wash","washdry"]},
+ {key:"mofu",name:"毛布",sub:"約48分・毛布1枚",tabs:["washdry","dry"]},
+ {key:"dryonly",name:"乾燥",sub:"約45分・6kg",tabs:["dry"]},
+ {key:"tub",name:"槽洗浄",sub:"約51分・洗剤のみ",tabs:["care"]},
+ {key:"dassui",name:"脱水",sub:"約8分",tabs:["care","wash"]}
+];
+let curTab="washdry",autoOn=true,timerH=0,running=true;
+function renderCards(){
+  $("cards").innerHTML=CARDS.filter(c=>c.tabs.includes(curTab)).map(c=>
+    `<button type="button" data-course="${c.key}" class="${c.key===courseKey?"on":""}">${c.name}<small>${c.sub}</small></button>`).join("");
+}
+function showScreen(run){
+  running=run;
+  $("screenStandby").hidden=run;$("screenRun").hidden=!run;
+}
+function selectCourse(key){
+  courseKey=key;phaseIdx=0;phaseT=0;finished=0;dirTimer=0;
+  buildClothes(false);initFog();renderCards();
+}
+function beep(kind){
+  const go=()=>{
+    if(!AC)return;const t=AC.currentTime;
+    const notes=kind==="ok"?[1320,1760]:kind==="err"?[880,880]:[1568];
+    notes.forEach((f,i)=>{
+      const o=AC.createOscillator(),g=AC.createGain();
+      o.type="sine";o.frequency.value=f;
+      g.gain.setValueAtTime(.09,t+i*.09);
+      g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.16);
+      o.connect(g).connect(AC.destination);o.start(t+i*.09);o.stop(t+i*.09+.18);
+    });
+  };
+  if(AC){AC.resume();go()}
+  else{AC=new(window.AudioContext||window.webkitAudioContext)();go()}
+}
+function ripple(e,b){
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height);
+  const sp=document.createElement("span");sp.className="ripple";
+  sp.style.width=sp.style.height=d+"px";
+  sp.style.left=(e.clientX-r.left-d/2)+"px";sp.style.top=(e.clientY-r.top-d/2)+"px";
+  b.appendChild(sp);setTimeout(()=>sp.remove(),600);
+}
+$("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;ripple(e,b);beep("pi");
+  curTab=b.dataset.tab;
+  [...$("tabs").children].forEach(x=>x.classList.toggle("on",x===b));
+  renderCards();
 });
+$("cards").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;ripple(e,b);beep("pi");
+  selectCourse(b.dataset.course);
+});
+$("qAuto").onclick=e=>{ripple(e,$("qAuto"));beep("pi");autoOn=!autoOn;$("qAuto").classList.toggle("on",autoOn)};
+$("qWarm").onclick=e=>{ripple(e,$("qWarm"));beep("pi");warmOn=!warmOn;$("qWarm").classList.toggle("on",warmOn)};
+$("qNano").onclick=e=>{ripple(e,$("qNano"));beep("pi");nanoOn=!nanoOn;$("qNano").classList.toggle("on",nanoOn)};
+$("qTimer").onclick=e=>{ripple(e,$("qTimer"));beep("pi");
+  timerH=timerH===0?3:timerH===3?6:0;
+  $("timerVal").textContent=timerH?timerH+"時間後":"なし";
+  $("qTimer").classList.toggle("on",timerH>0)};
+$("startKey").onclick=e=>{ripple(e,$("startKey"));beep("ok");lockClick();
+  if(paused)$("pauseBtn").click();
+  showScreen(true)};
+$("runPause").onclick=e=>{beep("pi");$("pauseBtn").click()};
+$("runChange").onclick=e=>{
+  if(!paused){beep("err");return}
+  beep("pi");showScreen(false);
+};
+renderCards();showScreen(true);
 $("soundBtn").onclick=toggleSound;
 $("pauseBtn").onclick=()=>{paused=!paused;$("pauseBtn").textContent=paused?"再開する":"一時停止";$("pauseBtn").classList.toggle("on",paused)};
 $("fullBtn").onclick=()=>{const el=document.documentElement;
@@ -1115,27 +1283,26 @@ function syncModal(){
 }
 function openModal(){syncModal();$("modalBack").classList.add("open")}
 function closeModal(){$("modalBack").classList.remove("open")}
-document.querySelector(".panel").addEventListener("click",e=>{
-  e.stopPropagation();e.preventDefault();openModal();
-},true);
+$("lcd").addEventListener("click",e=>{
+  if(e.target.closest("button"))return;
+  beep("pi");openModal();
+});
 $("modalBack").addEventListener("click",e=>{if(e.target===$("modalBack"))closeModal()});
 $("modalClose").onclick=closeModal;
 addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 $("modalCourses").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   courseKey=b.dataset.course;phaseIdx=0;phaseT=0;finished=0;
-  [...$("courses").children].forEach(x=>x.classList.toggle("on",x.dataset.course===courseKey));
-  buildClothes(false);initFog();syncModal();
+  selectCourse(b.dataset.course);beep("pi");syncModal();
 });
-$("mWarm").onclick=()=>{warmOn=!warmOn;$("warmBtn").classList.toggle("on",warmOn);syncModal()};
-$("mNano").onclick=()=>{nanoOn=!nanoOn;$("nanoBtn").classList.toggle("on",nanoOn);syncModal()};
-$("mSound").onclick=async()=>{await toggleSound();
-  $("panelSoundBtn").textContent=soundOn?"音 ON":"音 OFF";
-  $("panelSoundBtn").classList.toggle("on",soundOn);syncModal()};
-$("modalStart").onclick=()=>{lockClick();
+$("mWarm").onclick=()=>{warmOn=!warmOn;$("qWarm").classList.toggle("on",warmOn);beep("pi");syncModal()};
+$("mNano").onclick=()=>{nanoOn=!nanoOn;$("qNano").classList.toggle("on",nanoOn);beep("pi");syncModal()};
+$("mSound").onclick=async()=>{await toggleSound();syncModal()};
+$("modalStart").onclick=()=>{beep("ok");lockClick();
+  custom.wash=$("cusWash").value/100;custom.rinse=+$("cusRinse").value;
+  custom.spin=$("cusSpin").value/100;custom.dry=$("cusDry").value/100;
   if(paused)$("pauseBtn").click();
-  $("startBtn").textContent="一時停止";$("startBtn").classList.remove("paused");
-  closeModal();
+  showScreen(true);closeModal();
 };
 /* ---------- main loop ---------- */
 let last=performance.now(),acc=0;
@@ -1150,7 +1317,7 @@ function frame(now){
     if(finished>0){finished-=dt;if(finished<=0){phaseIdx=0;phaseT=0;initFog()}}
     else{
       phaseT+=dt;
-      if(phaseT>=phase().sec){
+      if(phaseT>=phaseSec()){
         phaseT=0;phaseIdx++;
         if(phaseIdx>=COURSES[courseKey].phases.length){phaseIdx=COURSES[courseKey].phases.length-1;finished=9;chime()}
         if(phase().big!==undefined)buildClothes(true);
@@ -1177,9 +1344,9 @@ resize();
 {const q=new URLSearchParams(location.search);
  if(q.get("course")&&COURSES[q.get("course")]){
    courseKey=q.get("course");
-   [...$("courses").children].forEach(x=>x.classList.toggle("on",x.dataset.course===courseKey));
-   buildClothes(false);}
+   buildClothes(false);renderCards();}
  if(q.get("modal")==="1")setTimeout(openModal,60);
+ if(q.get("standby")==="1")showScreen(false);
  const pre=clamp(parseFloat(q.get("t")||"6"),0,30);
  for(let i=0;i<pre*60;i++)stepPhysics(1/60);}
 requestAnimationFrame(frame);
