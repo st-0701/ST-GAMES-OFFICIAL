@@ -1047,7 +1047,6 @@ function renderStampBook() {
   #stScrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 9997;
     opacity: 0; pointer-events: none; transition: opacity .3s; }
   #stScrim.open { opacity: 1; pointer-events: auto; }
-  #stConfetti { position: fixed; inset: 0; pointer-events: none; z-index: 10000; }
 </style>
 <script id="st-effects-js">
 (function () {
@@ -1155,37 +1154,6 @@ function renderStampBook() {
     scrim.addEventListener("click", function () { toggle(false); });
   }
 
-  /* コンフェッティ */
-  function confetti() {
-    if (reduce) return;
-    var cv = document.createElement("canvas"); cv.id = "stConfetti";
-    document.body.appendChild(cv);
-    var ctx = cv.getContext("2d");
-    cv.width = window.innerWidth; cv.height = window.innerHeight;
-    var colors = ["#f0d48a", "#ff8fb3", "#7fd0ff", "#9dffb0", "#c9a7ff", "#ffffff"];
-    var parts = [];
-    for (var k = 0; k < 90; k++) {
-      parts.push({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.35,
-        w: 5 + Math.random() * 6, h: 8 + Math.random() * 8,
-        vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8,
-        rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
-        c: colors[k % colors.length] });
-    }
-    var t0 = performance.now();
-    (function frame(ts) {
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      parts.forEach(function (p) {
-        p.x += p.vx + Math.sin((ts - t0) / 300 + p.rot) * 0.8;
-        p.y += p.vy; p.rot += p.vr;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
-      });
-      if (ts - t0 < 2600) requestAnimationFrame(frame); else cv.remove();
-    })(t0);
-  }
-  if (document.readyState === "complete") setTimeout(confetti, 350);
-  else window.addEventListener("load", function () { setTimeout(confetti, 350); });
-  window.stConfetti = confetti;
 })();
 </script>
 </body>
