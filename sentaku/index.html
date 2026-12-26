@@ -120,6 +120,14 @@ canvas#fog{touch-action:none;cursor:grab}
 .drawer{border:1px solid rgba(80,85,90,.25);border-radius:8px;padding:7px 10px;background:rgba(255,255,255,.34);display:flex;align-items:center;gap:7px}
 .tank{display:inline-block;width:44px;height:8px;border-radius:99px;background:rgba(90,110,130,.25);overflow:hidden;vertical-align:middle}
 .tank i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#37b6e8,#7fe0c3);transition:width .6s}
+.tankwin{position:relative;display:inline-block;width:52px;height:22px;border-radius:7px;overflow:hidden;
+ background:linear-gradient(180deg,rgba(200,230,245,.35),rgba(160,200,225,.18));
+ border:1px solid rgba(90,130,160,.45);vertical-align:middle;cursor:pointer}
+.tankwin i{position:absolute;left:0;right:0;bottom:0;height:100%;
+ background:linear-gradient(180deg,#6fd6f5,#1d9fd8);transition:height .8s}
+.tankwin.soft i{background:linear-gradient(180deg,#ffc2dd,#f27fb0)}
+.tankwin em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+ font-style:normal;font-size:9px;font-weight:900;color:#17405c;text-shadow:0 1px 0 rgba(255,255,255,.7)}
 .filter{width:74px;height:44px;border:1px solid rgba(80,85,90,.28);border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(0,0,0,.05));position:relative}
 .filter:after{content:"";position:absolute;left:10px;right:10px;top:9px;height:5px;border-radius:99px;background:rgba(70,75,80,.35)}
 .feet{display:flex;justify-content:space-between;padding:0 42px;margin-top:2px}
@@ -191,6 +199,13 @@ footer a{color:#5d6b7a}
 .sliders{display:grid;gap:10px;margin-top:14px;text-align:left}
 .sliders label{font-size:12px;font-weight:800;color:#b9d9f2;display:grid;gap:4px}
 .sliders input{width:100%;accent-color:#22b8f0}
+
+body.night{background:radial-gradient(ellipse 90% 60% at 50% 38%,#16202e,#05080e 72%)}
+body.night h1,body.night .sub,body.night header{color:#cfe6f5}
+body.night .machine{filter:brightness(.72) saturate(.85)}
+body.night .panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 34px rgba(60,180,255,.45),0 0 90px rgba(40,140,255,.25)}
+body.night .glassbox{filter:brightness(1.18) saturate(1.1)}
+body.night footer{color:#7d97ad}
 </style>
 </head>
 <body data-view="whole">
@@ -260,7 +275,10 @@ footer a{color:#5d6b7a}
         <div class="lock" id="lock">ドアロック中</div>
       </div>
       <div class="under">
-        <div class="drawer">自動投入タンク<span class="tank"><i id="tankFill"></i></span></div>
+        <div class="drawer" id="tankBox" title="タップで補充">自動投入タンク
+          <span class="tankwin"><i id="tankFill"></i><em>洗剤</em></span>
+          <span class="tankwin soft"><i id="softFill"></i><em>柔軟剤</em></span>
+        </div>
         <div>はやふわ乾燥</div>
         <div class="filter" aria-hidden="true"></div>
       </div>
@@ -306,6 +324,7 @@ footer a{color:#5d6b7a}
     <button type="button" id="soundBtn">音を出す</button>
     <button type="button" id="pauseBtn">一時停止</button>
     <button type="button" id="fullBtn">全画面で眺める</button>
+    <button type="button" id="lightBtn">部屋の照明：昼</button>
     <a id="share" href="#" target="_blank" rel="noopener">Xでシェア</a>
   </div>
   <div class="colors" aria-label="本体カラー">
@@ -397,7 +416,7 @@ const COURSES={
    {name:"脱水",sec:40,min:8,water:.02,foam:0,speed:1},
    {name:"乾燥",sec:54,min:10,water:0,foam:0,speed:.7,dry:1}]},
  tub:{label:"槽洗浄",phases:[
-   {name:"洗い",sec:60,min:30,water:.62,foam:1.2,speed:.8},
+   {name:"洗い",sec:60,min:30,water:.68,foam:1.5,speed:1.5},
    {name:"すすぎ",sec:40,min:15,water:.55,foam:.15,speed:.8},
    {name:"脱水",sec:30,min:6,water:.02,foam:0,speed:1}]},
  dryonly:{label:"乾燥のみ",phases:[
@@ -478,6 +497,8 @@ function buildClothes(keep){
       springs.push([pts[k],center,dist(pts[k],center),.26]);
     }
     clothes.push({...d,pts,center,springs,cx,cy,base,z:(i%3-1)*.5,wet:1,angle:rot,thudCd:0,
+      weight:d.kind==="pants"?1.35:d.kind==="towel"?1.15:d.kind==="sock"?.55:.85+((i*37)%10)/22,
+      friction:d.kind==="towel"?.9:d.kind==="pants"?.75:.45+((i*53)%10)/18,
       flip:Math.random()*TAU,flipV:0,seed:Math.random()*100});
   });
 }
@@ -536,7 +557,8 @@ function stepPhysics(dt){
     const sp=Math.hypot(vx,vy),max=R*dt*9;
     if(sp>max){vx*=max/sp;vy*=max/sp}
     p.px=p.x;p.py=p.y;
-    let ax=0,ay=R*(phase().dry?4.9:6.1);
+    const gw=clothes[p.garment]?clothes[p.garment].weight:1;
+    let ax=0,ay=R*(phase().dry?4.9:6.1)*gw;
     const dx=p.x-CX,dy=p.y-CY,d=Math.hypot(dx,dy)||1;
     if(spin){const cf=Math.min(omega*omega*d*.16,R*11);ax+=dx/d*cf;ay+=dy/d*cf}
     if(p.y>waterY&&waterLevel>.04){
@@ -615,7 +637,8 @@ function collideWalls(dt){
       /* wall friction: drag cloth with the rotating drum */
       const tx=-ny,ty=nx,wallV=omega*d*dt;
       let vx=p.x-p.px,vy=p.y-p.py;
-      const vt=vx*tx+vy*ty,blend=Math.abs(omega)>2.4?.5:.34;
+      const vt=vx*tx+vy*ty,fr=clothes[p.garment]?clothes[p.garment].friction:.6,
+      blend=(Math.abs(omega)>2.4?.5:.34)*(.45+fr);
       vx+=(wallV-vt)*tx*blend;vy+=(wallV-vt)*ty*blend;
       const vn=vx*nx+vy*ny;if(vn>0){vx-=vn*nx*1.25;vy-=vn*ny*1.25}
       p.px=p.x-vx;p.py=p.y-vy;
@@ -632,7 +655,8 @@ function collideWalls(dt){
         ox/=od;oy/=od;p.x=qx+ox*thick;p.y=qy+oy*thick;
         const tx=-uy,ty=ux,wallV=omega*Math.hypot(qx-CX,qy-CY)*dt;
         let vx=p.x-p.px,vy=p.y-p.py;const vt=vx*tx+vy*ty;
-        vx+=(wallV-vt)*tx*.42;vy+=(wallV-vt)*ty*.42;
+        const lf=.42*(.4+(clothes[p.garment]?clothes[p.garment].friction:.6));
+        vx+=(wallV-vt)*tx*lf;vy+=(wallV-vt)*ty*lf;
         p.px=p.x-vx;p.py=p.y-vy;
       }
     }
@@ -651,10 +675,10 @@ function updateBubbles(dt,waterY){
   }
 }
 /* ---------- shower ---------- */
-let drops=[],detergent=1;
+let drops=[],detergent=1,softener=.86,sensorT=22,sensorH=50;
 function updateShower(dt){
   if(showerOn()&&phase().name==="洗い"&&phaseT<7){
-    detergent=Math.max(.78,detergent-dt*.03);
+    detergent=Math.max(.7,detergent-dt*.03);softener=Math.max(.62,softener-dt*.018);
     for(let i=0;i<3;i++)drops.push({x:CX-R*.55+(Math.random()-.5)*R*.12,y:CY-R*.86,
       vx:R*.25,vy:R*.5,r:1.6+Math.random()*1.6,soap:true});
   }
@@ -916,6 +940,18 @@ function drawGarment(c){
     }
     ctx.restore();
   }
+  /* underwater part darker; just-emerged part catches the LED */
+  if(waterLevel>.04){
+    const wy=CY+R*(1-2*waterLevel)*.92;
+    ctx.save();ctx.beginPath();ctx.rect(-1.8,(wy-c.cy)/c.base,3.6,3.6);ctx.clip();
+    ctx.fillStyle="rgba(18,52,86,.34)";ctx.fillRect(-1.8,-1.8,3.6,3.6);ctx.restore();
+    const band=(wy-c.cy)/c.base;
+    if(band>-1.2&&band<1.2){
+      const sg=ctx.createLinearGradient(0,band-.16,0,band+.1);
+      sg.addColorStop(0,"rgba(255,255,255,0)");sg.addColorStop(.55,"rgba(240,252,255,.5)");sg.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=sg;ctx.fillRect(-1.8,band-.16,3.6,.26);
+    }
+  }
   /* foam stuck on the cloth */
   if(foamAmt>.08){
     ctx.fillStyle=`rgba(250,253,255,${.32*foamAmt})`;
@@ -936,7 +972,7 @@ function draw(){
   ctx.clearRect(0,0,W,H);
   drawDrum();
   ctx.save();ctx.beginPath();ctx.arc(CX,CY,R,0,TAU);ctx.clip();
-  const sorted=[...clothes].sort((a,b)=>a.z-b.z);
+  const sorted=courseKey==="tub"?[]:[...clothes].sort((a,b)=>a.z-b.z);
   if(Math.abs(omega)>3){
     for(let gI=2;gI>=1;gI--){
       ctx.save();ctx.translate(CX,CY);ctx.rotate(-omega*.014*gI);ctx.translate(-CX,-CY);
@@ -1163,15 +1199,14 @@ function updateUI(now){
     const idx=i-1;
     el.className=finished>0||idx<phaseIdx?"done":idx===phaseIdx?"on":"";
   });
-  const temp=p.dry?Math.round(48+Math.sin(simT*.3)*4):warmOn?42:24;
-  const hum=p.dry?Math.round(38+Math.sin(simT*.23)*6):Math.round(82-waterLevel*20);
-  $("stTemp").textContent=`庫内 ${temp}℃ / ${hum}%`;
+  $("stTemp").textContent=`庫内 ${Math.round(sensorT)}℃ / ${Math.round(sensorH)}%`;
   $("stLock").textContent=finished>0?"ドアロック解除":"ドアロック中";
   $("runPause").textContent=paused?"再開":"一時停止";
   $("lock").textContent=finished>0?"ドアロック解除":"ドアロック中";
   $("lock").className="lock"+(finished>0?" open":"");
   $("watch").textContent="眺めた時間 "+fmtWatch();
-  $("tankFill").style.width=(detergent*100)+"%";
+  $("tankFill").style.height=(detergent*100)+"%";
+  $("softFill").style.height=(softener*100)+"%";
   const txt=`ドラム式洗濯機の中を${Math.max(1,Math.round(watchSec/60))}分眺めました。あらふわ洗濯機`;
   $("share").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(txt)+"&url="+encodeURIComponent("https://st-0701.github.io/ST-GAMES-OFFICIAL/sentaku/");
 }
@@ -1240,6 +1275,7 @@ $("qTimer").onclick=e=>{ripple(e,$("qTimer"));beep("pi");
   $("timerVal").textContent=timerH?timerH+"時間後":"なし";
   $("qTimer").classList.toggle("on",timerH>0)};
 $("startKey").onclick=e=>{ripple(e,$("startKey"));beep("ok");lockClick();
+  if(finished>0){finished=0;phaseIdx=0;phaseT=0;initFog()}
   if(paused)$("pauseBtn").click();
   showScreen(true)};
 $("runPause").onclick=e=>{beep("pi");$("pauseBtn").click()};
@@ -1248,8 +1284,11 @@ $("runChange").onclick=e=>{
   beep("pi");showScreen(false);
 };
 renderCards();showScreen(true);
+$("tankBox").onclick=()=>{detergent=1;softener=1;beep("ok")};
 $("soundBtn").onclick=toggleSound;
 $("pauseBtn").onclick=()=>{paused=!paused;$("pauseBtn").textContent=paused?"再開する":"一時停止";$("pauseBtn").classList.toggle("on",paused)};
+$("lightBtn").onclick=()=>{const n=document.body.classList.toggle("night");
+  $("lightBtn").textContent=n?"部屋の照明：夜":"部屋の照明：昼";beep("pi")};
 $("fullBtn").onclick=()=>{const el=document.documentElement;
   if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen()};
 $("colWhite").onclick=()=>{document.body.classList.remove("greige");$("colWhite").classList.add("on");$("colGreige").classList.remove("on")};
@@ -1314,12 +1353,12 @@ function frame(now){
     const step=1/60;let n=0;
     while(acc>=step&&n<3){stepPhysics(step);acc-=step;n++}
     if(acc>step)acc=0;
-    if(finished>0){finished-=dt;if(finished<=0){phaseIdx=0;phaseT=0;initFog()}}
+    if(finished>0){/* stay finished until the user starts again */}
     else{
       phaseT+=dt;
       if(phaseT>=phaseSec()){
         phaseT=0;phaseIdx++;
-        if(phaseIdx>=COURSES[courseKey].phases.length){phaseIdx=COURSES[courseKey].phases.length-1;finished=9;chime()}
+        if(phaseIdx>=COURSES[courseKey].phases.length){phaseIdx=COURSES[courseKey].phases.length-1;finished=1;chime();showScreen(false)}
         if(phase().big!==undefined)buildClothes(true);
       }
     }
@@ -1336,6 +1375,17 @@ function frame(now){
       fctx.fillStyle="rgba(0,0,0,.55)";
       fctx.beginPath();fctx.arc(dx,dy+len,3.4,0,TAU);fctx.fill();fctx.restore();
     }
+  }
+  {const p=phase();
+   let tT=22,tH=50;
+   if(!paused&&finished===0){
+     if(p.dry){tT=65;tH=15+70*Math.max(0,1-phaseT/phaseSec())}
+     else if(p.name==="脱水"){tT=warmOn?40:27;tH=72}
+     else if(warmOn){tT=58;tH=98}
+     else{tT=26;tH=80}
+   }
+   sensorT+=(tT-sensorT)*Math.min(1,dt*.25);
+   sensorH+=(tH-sensorH)*Math.min(1,dt*.3);
   }
   draw();updateUI(now);updateAudio();
 }
