@@ -247,8 +247,9 @@
       <h1>S.T.GAMES 攻略サイト</h1>
       <p>全作品のコツと隠し要素を、開発者公認で公開中。全部無料・登録不要で遊べます。</p>
       <div class="searchbox">
-        <input id="siteSearch" type="search" placeholder="攻略を検索（例：貸金庫、90度、隠し）">
+        <input id="siteSearch" type="search" placeholder="攻略を検索／ウェブ検索（例：貸金庫、90度）">
         <button type="button" id="siteSearchBtn">検索</button>
+        <button type="button" id="webSearchBtn" title="ウェブ全体を検索">ウェブ検索</button>
       </div>
       <div class="byline"><span class="avatar">攻</span>
         <span>S.T.GAMES攻略班<br>最終更新日：2026.12.24</span></div>
@@ -296,7 +297,7 @@
         <li><a href="#kinko">みんなの貸金庫の攻略</a></li>
       </ol>
     </div>
-    <p class="no-hit" id="noHit">見つかりませんでした。別の言葉で検索してみてください。</p>
+    <p class="no-hit" id="noHit">見つかりませんでした。別の言葉で検索するか、「ウェブ検索」でウェブ全体を検索してみてください。</p>
 
     <nav class="toc"><a href="#angle90">90度</a>
 <a href="#charge">充電100%</a>
@@ -465,6 +466,13 @@ document.querySelectorAll(".ad-box").forEach(function(box, bi) {
     }
   }
   btn.addEventListener("click", run);
+  var webBtn = document.getElementById("webSearchBtn");
+  function webSearch() {
+    var q = input.value.trim();
+    if (!q) { input.focus(); return; }
+    window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank", "noopener");
+  }
+  if (webBtn) webBtn.addEventListener("click", webSearch);
   input.addEventListener("keydown", function(e) { if (e.key === "Enter") run(); });
   input.addEventListener("input", function() { if (!input.value.trim()) run(); });
   var copy = document.getElementById("copyUrl");
