@@ -41,7 +41,7 @@ button:active{transform:scale(.96)}
 </style></head><body>
 <div id="wrap">
   <div id="flash"></div>
-  <div id="clock"><div id="time">3:33</div><div id="date">深夜</div></div>
+  <div id="clock"><div id="time">3:33</div><div id="date">深夜　<span id="batt">充電 12%</span></div></div>
   <div id="hud"><div>貯めた通知<br><b id="count">0</b> 件</div><div style="text-align:right">我慢タイム<br><b id="timer">0.0</b> 秒</div></div>
   <div id="meterWrap"><div id="meter"></div></div>
   <div id="meterLabel">気になり度</div>
@@ -79,7 +79,7 @@ const CREEPY=[
 ["？？？","不明","うしろ、見ないでね","#111","？"],["？？？","不明","まだ起きてるんだ","#111","？"],
 ["？？？","不明","通知、貯めてるの知ってるよ","#111","？"],["？？？","不明","開いて。お願い","#111","？"],
 ["？？？","不明","部屋の電気、消えてない？","#111","？"],["？？？","不明","次は、あなたの番","#111","？"]];
-let count=0,startAt=0,timerId=null,spawnId=null,playing=false,used=[];
+let count=0,spawns=0,startAt=0,timerId=null,spawnId=null,playing=false,used=[];
 const $=id=>document.getElementById(id);
 function buzz(ms){if(navigator.vibrate)navigator.vibrate(ms)}
 function beep(f=880,d=.09){try{const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.type="sine";g.gain.setValueAtTime(.12,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+d)}catch(e){}}
@@ -92,14 +92,14 @@ function pick(){
 }
 function spawn(){
   if(!playing)return;
-  const{data,creepy}=pick();const[app,title,body,color,mark]=data;
+  spawns++;const picked=spawns===4?{data:["？？？","不明","見てるよ","#111","？"],creepy:true}:pick();const{data,creepy}=picked;const[app,title,body,color,mark]=data;
   const el=document.createElement("div");el.className="noti"+(creepy?" creepy":"");
   el.innerHTML=`<div class="icon" style="background:${color}">${mark}</div><div style="flex:1"><div class="app"><span>${app}</span><span>今</span></div><div class="title">${title}</div><div class="body">${body}</div><div class="life" style="width:100%"></div></div><div class="stash">貯める</div>`;
   el.onclick=()=>openNoti(creepy,body);
   const lifeMs=Math.max(2600,5200-count*90);
   const life=el.querySelector(".life");requestAnimationFrame(()=>{life.style.transitionDuration=lifeMs+"ms";life.style.width="0%"});
   const expire=setTimeout(()=>{if(playing&&el.isConnected)openNoti(creepy,body+"（放置しすぎて開いてしまった）")},lifeMs);
-  el.querySelector(".stash").onclick=e=>{e.stopPropagation();clearTimeout(expire);el.style.transition="all .3s";el.style.transform="translateY(40px) scale(.9)";el.style.opacity="0";setTimeout(()=>el.remove(),300);count++;$("count").textContent=count;$("meter").style.width=Math.min(100,count*4)+"%";if(count%10===0)$("msg").textContent=count+"件貯まった。まだいける？";beep(1320,.06);buzz(20)};
+  el.querySelector(".stash").onclick=e=>{e.stopPropagation();clearTimeout(expire);el.style.transition="all .3s";el.style.transform="translateY(320px) scale(.25)";el.style.opacity="0";setTimeout(()=>el.remove(),300);count++;$("count").textContent=count;$("meter").style.width=Math.min(100,count*4)+"%";if(count===10){$("time").textContent="3:33";$("batt").textContent="充電 3%"}if(count===18){$("time").textContent="44:44";$("batt").textContent="充電 ???%"}if(count===26){$("batt").textContent="監視中"}if(count%10===0)$("msg").textContent=count+"件貯まった。まだいける？";beep(1320,.06);buzz(20)};
   const list=$("list");list.prepend(el);
   while(list.children.length>5)list.lastChild.remove();
   $("msg").textContent=creepy?"……今のは、開いちゃだめな気がする":"開くな、貯めろ……";
@@ -117,12 +117,12 @@ function openNoti(creepy,body){
     $("start").style.display="none";$("result").style.display="block";$("overlay").style.display="flex";
     $("endReason").textContent=creepy?"開いてはいけない通知を開いた。":"我慢できずに開いてしまった。";
     $("big").textContent=count+"件";
-    $("endSub").innerHTML=`貯めた通知 ${count}件 ／ 我慢タイム ${sec}秒<br>最後の通知「${body}」`;
-    $("shareBtn").onclick=async()=>{const t=`通知貯蓄ゲームで通知を${count}件貯めた（我慢${sec}秒） https://st-0701.github.io/ST-GAMES-OFFICIAL/tsuuchi/`;try{await navigator.clipboard.writeText(t);$("shareBtn").textContent="コピーした"}catch(e){$("shareBtn").textContent=t}};
+    const rank=count>=40?"すでに後ろに立たれている人":count>=28?"鋼の既読スルー職人":count>=18?"既読スルーの達人":count>=10?"スマホ依存症予備軍":"通知に弱い人";$("endSub").innerHTML=`称号：${rank}<br>我慢タイム ${sec}秒<br>死因：「${body}」を開封`;
+    $("shareBtn").onclick=async()=>{const t=`【通知貯蓄ゲーム】\n貯蓄数：${count}件 / 我慢タイム：${sec}秒\n称号：${rank}\n死因：「${body}」を開封\nhttps://st-0701.github.io/ST-GAMES-OFFICIAL/tsuuchi/\n#通知貯蓄ゲーム`;try{await navigator.clipboard.writeText(t);$("shareBtn").textContent="コピーした"}catch(e){$("shareBtn").textContent=t}};
   },650);
 }
 function start(){
-  count=0;used=[];$("count").textContent=0;$("meter").style.width="0";$("list").innerHTML="";
+  count=0;spawns=0;used=[];$("time").textContent="3:33";$("batt").textContent="充電 12%";$("count").textContent=0;$("meter").style.width="0";$("list").innerHTML="";
   $("overlay").style.display="none";$("msg").textContent="通知の「貯める」を押して箱にしまおう。本体を押すと開く";
   playing=true;startAt=Date.now();
   timerId=setInterval(()=>{$("timer").textContent=((Date.now()-startAt)/1000).toFixed(1)},100);
