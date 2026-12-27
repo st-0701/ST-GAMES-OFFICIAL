@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>通知貯蓄ゲーム | とかちゃん.com</title>
+<meta name="description" content="気になる通知を、開かずにどれだけ貯められるか。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#05070d;color:#fff;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;overflow:hidden}
+#wrap{max-width:430px;margin:0 auto;height:100dvh;position:relative;background:radial-gradient(120% 90% at 50% 0%,#1b2a4a 0%,#0a1226 55%,#05070d 100%)}
+#clock{text-align:center;padding-top:34px}
+#time{font-size:72px;font-weight:200;letter-spacing:2px;line-height:1}
+#date{opacity:.75;font-size:15px;margin-top:6px}
+#hud{display:flex;justify-content:space-between;padding:18px 20px 4px;font-size:14px}
+#hud b{font-size:22px}
+#meterWrap{margin:8px 20px 0;height:10px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
+#meter{height:100%;width:0;background:linear-gradient(90deg,#68ff61,#ffd23f,#ff3b30);transition:width .4s}
+#meterLabel{text-align:center;font-size:12px;opacity:.7;margin-top:5px}
+#list{position:absolute;left:14px;right:14px;top:238px;bottom:96px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.noti{background:rgba(245,245,248,.94);color:#111;border-radius:20px;padding:12px 14px;display:flex;gap:11px;align-items:flex-start;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:slide .45s cubic-bezier(.2,1.4,.4,1);cursor:pointer;flex:none}
+@keyframes slide{from{transform:translateY(-26px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.icon{width:40px;height:40px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px}
+.noti .app{font-size:12px;color:#666;display:flex;justify-content:space-between}
+.noti .title{font-weight:700;font-size:15px;margin-top:1px}
+.noti .body{font-size:14px;color:#333;margin-top:1px;word-break:break-all}
+.noti.creepy{background:rgba(20,20,26,.96);color:#eee;border:1px solid #ff3b30}
+.noti.creepy .body{color:#ffb3ae}.noti.creepy .app{color:#999}
+#bottom{position:absolute;left:0;right:0;bottom:0;padding:14px 20px 26px;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+#msg{font-size:15px;min-height:22px;margin-bottom:10px}
+button{background:#fff;color:#0a2450;border:0;border-radius:99px;padding:15px 34px;font-size:17px;font-weight:800;cursor:pointer}
+button:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;background:rgba(3,4,8,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;z-index:5}
+#overlay h1{font-size:40px;margin:0 0 14px;line-height:1.25}
+#overlay p{opacity:.85;line-height:1.8;font-size:15px}
+#result{display:none}
+#big{font-size:76px;font-weight:900;color:#68ff61;line-height:1.1}
+.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
+</style></head><body>
+<div id="wrap">
+  <div id="flash"></div>
+  <div id="clock"><div id="time">3:33</div><div id="date">深夜</div></div>
+  <div id="hud"><div>貯めた通知<br><b id="count">0</b> 件</div><div style="text-align:right">我慢タイム<br><b id="timer">0.0</b> 秒</div></div>
+  <div id="meterWrap"><div id="meter"></div></div>
+  <div id="meterLabel">気になり度</div>
+  <div id="list"></div>
+  <div id="bottom"><div id="msg">通知を開かずに貯め続けよう</div></div>
+  <div id="overlay">
+    <div id="start">
+      <h1>通知貯蓄<br>ゲーム</h1>
+      <p>色んな人やアプリから通知が来る。<br>気になっても、開かずに我慢して貯め続ける。<br>1つでも開いたら、そこで終わり。</p>
+      <button id="startBtn">貯蓄をはじめる</button>
+      <p style="font-size:12px;opacity:.55">とかちゃん.com</p>
+    </div>
+    <div id="result">
+      <p id="endReason"></p>
+      <div id="big"></div>
+      <p id="endSub"></p>
+      <button id="retryBtn">もう一度貯める</button>
+      <p><button id="shareBtn" style="background:#0a2450;color:#fff;border:2px solid #fff">結果をコピー</button></p>
+    </div>
+  </div>
+</div>
+<script>
+const POOL=[
+["LINE","けー","おい、起きてる？","#06c755","L"],["LINE","けー","やばいこと起きた","#06c755","L"],
+["LINE","母","明日雨らしいよ","#06c755","L"],["X","X","あなたの投稿が話題になっています","#000","X"],
+["Instagram","Instagram","新しいフォロワーがいます","#c13584","◎"],["TikTok","TikTok","動画が伸びています","#161823","♪"],
+["メルカリ","メルカリ","いいねがつきました","#ff0211","m"],["メルカリ","メルカリ","値下げ交渉が届いています","#ff0211","m"],
+["YouTube","YouTube","登録チャンネルがライブ配信中","#ff0000","▶"],["天気","ウェザーニュース","雨雲が近づいています","#1e88e5","☂"],
+["LINE","あらるき","写真送った、見て","#06c755","L"],["LINE","わらびもち","ねえねえねえ","#06c755","L"],
+["銀行","銀行アプリ","残高が変動しました","#455a64","¥"],["学校","連絡アプリ","明日の持ち物が変更されました","#fb8c00","!"],
+["ゲーム","ゲーム","限定ガチャは今日まで","#8e24aa","G"],["LINE","Leo","通話できる？","#06c755","L"],
+["X","X","誰かがあなたをフォローしました","#000","X"],["写真","写真","新しい思い出ができました","#fdd835","◐"],
+["LINE","けー","既読つけてよ","#06c755","L"],["メール","メール","当選のお知らせ","#3949ab","✉"]];
+const CREEPY=[
+["？？？","不明","うしろ、見ないでね","#111","？"],["？？？","不明","まだ起きてるんだ","#111","？"],
+["？？？","不明","通知、貯めてるの知ってるよ","#111","？"],["？？？","不明","開いて。お願い","#111","？"],
+["？？？","不明","部屋の電気、消えてない？","#111","？"],["？？？","不明","次は、あなたの番","#111","？"]];
+let count=0,startAt=0,timerId=null,spawnId=null,playing=false,used=[];
+const $=id=>document.getElementById(id);
+function buzz(ms){if(navigator.vibrate)navigator.vibrate(ms)}
+function beep(f=880,d=.09){try{const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.type="sine";g.gain.setValueAtTime(.12,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+d)}catch(e){}}
+function pick(){
+  const creepyChance=count<8?0:Math.min(.45,(count-8)*.03);
+  if(Math.random()<creepyChance)return{data:CREEPY[Math.floor(Math.random()*CREEPY.length)],creepy:true};
+  let i;do{i=Math.floor(Math.random()*POOL.length)}while(used.includes(i)&&used.length<POOL.length);
+  used.push(i);if(used.length>14)used.shift();
+  return{data:POOL[i],creepy:false};
+}
+function spawn(){
+  if(!playing)return;
+  const{data,creepy}=pick();const[app,title,body,color,mark]=data;
+  const el=document.createElement("div");el.className="noti"+(creepy?" creepy":"");
+  el.innerHTML=`<div class="icon" style="background:${color}">${mark}</div><div style="flex:1"><div class="app"><span>${app}</span><span>今</span></div><div class="title">${title}</div><div class="body">${body}</div></div>`;
+  el.onclick=()=>openNoti(creepy,body);
+  const list=$("list");list.prepend(el);
+  while(list.children.length>5)list.lastChild.remove();
+  count++;$("count").textContent=count;
+  $("meter").style.width=Math.min(100,count*4)+"%";
+  $("msg").textContent=creepy?"……今のは、開いちゃだめな気がする":count%10===0?count+"件貯まった。まだ我慢できる？":"開くな、開くな……";
+  beep(creepy?220:880+Math.random()*220,creepy?.25:.08);buzz(creepy?[60,40,60]:35);
+  const delay=Math.max(650,2100-count*55);
+  spawnId=setTimeout(spawn,delay*(0.75+Math.random()*0.5));
+}
+function openNoti(creepy,body){
+  if(!playing)return;playing=false;clearTimeout(spawnId);clearInterval(timerId);
+  const sec=((Date.now()-startAt)/1000).toFixed(1);
+  $("flash").style.transition="none";$("flash").style.opacity=creepy?.9:.55;
+  requestAnimationFrame(()=>{$("flash").style.transition="opacity .7s";$("flash").style.opacity=0});
+  document.body.classList.add("shake");buzz([120,60,200]);beep(creepy?110:440,.5);
+  setTimeout(()=>{
+    $("start").style.display="none";$("result").style.display="block";$("overlay").style.display="flex";
+    $("endReason").textContent=creepy?"開いてはいけない通知を開いた。":"我慢できずに開いてしまった。";
+    $("big").textContent=count+"件";
+    $("endSub").innerHTML=`貯めた通知 ${count}件 ／ 我慢タイム ${sec}秒<br>最後の通知「${body}」`;
+    $("shareBtn").onclick=async()=>{const t=`通知貯蓄ゲームで通知を${count}件貯めた（我慢${sec}秒） https://st-0701.github.io/ST-GAMES-OFFICIAL/tsuuchi/`;try{await navigator.clipboard.writeText(t);$("shareBtn").textContent="コピーした"}catch(e){$("shareBtn").textContent=t}};
+  },650);
+}
+function start(){
+  count=0;used=[];$("count").textContent=0;$("meter").style.width="0";$("list").innerHTML="";
+  $("overlay").style.display="none";$("msg").textContent="通知を開かずに貯め続けよう";
+  playing=true;startAt=Date.now();
+  timerId=setInterval(()=>{$("timer").textContent=((Date.now()-startAt)/1000).toFixed(1)},100);
+  spawnId=setTimeout(spawn,600);
+}
+$("startBtn").onclick=start;$("retryBtn").onclick=start;
+</script></body></html>
