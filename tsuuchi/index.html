@@ -33,6 +33,8 @@ button:active{transform:scale(.96)}
 #overlay p{opacity:.85;line-height:1.8;font-size:15px}
 #result{display:none}
 #big{font-size:76px;font-weight:900;color:#68ff61;line-height:1.1}
+.stash{margin-left:auto;flex:none;background:#0a2450;color:#fff;border-radius:99px;padding:8px 13px;font-size:13px;font-weight:800}
+.life{height:4px;background:#ff3b30;border-radius:99px;margin-top:8px;transition:width linear}
 .shake{animation:shake .5s}
 @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
@@ -44,11 +46,11 @@ button:active{transform:scale(.96)}
   <div id="meterWrap"><div id="meter"></div></div>
   <div id="meterLabel">気になり度</div>
   <div id="list"></div>
-  <div id="bottom"><div id="msg">通知を開かずに貯め続けよう</div></div>
+  <div id="bottom"><div id="msg">通知の「貯める」を押して箱にしまおう。本体を押すと開く</div></div>
   <div id="overlay">
     <div id="start">
       <h1>通知貯蓄<br>ゲーム</h1>
-      <p>色んな人やアプリから通知が来る。<br>気になっても、開かずに我慢して貯め続ける。<br>1つでも開いたら、そこで終わり。</p>
+      <p>色んな人やアプリから通知が来る。<br>気になっても開かず、「貯める」で箱にしまう。<br>放置しすぎても開いてしまう。1つでも開いたら終わり。</p>
       <button id="startBtn">貯蓄をはじめる</button>
       <p style="font-size:12px;opacity:.55">とかちゃん.com</p>
     </div>
@@ -63,16 +65,16 @@ button:active{transform:scale(.96)}
 </div>
 <script>
 const POOL=[
-["LINE","けー","おい、起きてる？","#06c755","L"],["LINE","けー","やばいこと起きた","#06c755","L"],
-["LINE","母","明日雨らしいよ","#06c755","L"],["X","X","あなたの投稿が話題になっています","#000","X"],
+["LINE","友達","おい、起きてる？","#06c755","L"],["LINE","友達","やばいこと起きた","#06c755","L"],
+["LINE","家族","明日雨らしいよ","#06c755","L"],["X","X","あなたの投稿が話題になっています","#000","X"],
 ["Instagram","Instagram","新しいフォロワーがいます","#c13584","◎"],["TikTok","TikTok","動画が伸びています","#161823","♪"],
 ["メルカリ","メルカリ","いいねがつきました","#ff0211","m"],["メルカリ","メルカリ","値下げ交渉が届いています","#ff0211","m"],
 ["YouTube","YouTube","登録チャンネルがライブ配信中","#ff0000","▶"],["天気","ウェザーニュース","雨雲が近づいています","#1e88e5","☂"],
-["LINE","あらるき","写真送った、見て","#06c755","L"],["LINE","わらびもち","ねえねえねえ","#06c755","L"],
+["LINE","友達","写真送った、見て","#06c755","L"],["LINE","友達","ねえねえねえ","#06c755","L"],
 ["銀行","銀行アプリ","残高が変動しました","#455a64","¥"],["学校","連絡アプリ","明日の持ち物が変更されました","#fb8c00","!"],
-["ゲーム","ゲーム","限定ガチャは今日まで","#8e24aa","G"],["LINE","Leo","通話できる？","#06c755","L"],
+["ゲーム","ゲーム","限定ガチャは今日まで","#8e24aa","G"],["LINE","友達","通話できる？","#06c755","L"],
 ["X","X","誰かがあなたをフォローしました","#000","X"],["写真","写真","新しい思い出ができました","#fdd835","◐"],
-["LINE","けー","既読つけてよ","#06c755","L"],["メール","メール","当選のお知らせ","#3949ab","✉"]];
+["LINE","友達","既読つけてよ","#06c755","L"],["メール","メール","当選のお知らせ","#3949ab","✉"]];
 const CREEPY=[
 ["？？？","不明","うしろ、見ないでね","#111","？"],["？？？","不明","まだ起きてるんだ","#111","？"],
 ["？？？","不明","通知、貯めてるの知ってるよ","#111","？"],["？？？","不明","開いて。お願い","#111","？"],
@@ -92,13 +94,15 @@ function spawn(){
   if(!playing)return;
   const{data,creepy}=pick();const[app,title,body,color,mark]=data;
   const el=document.createElement("div");el.className="noti"+(creepy?" creepy":"");
-  el.innerHTML=`<div class="icon" style="background:${color}">${mark}</div><div style="flex:1"><div class="app"><span>${app}</span><span>今</span></div><div class="title">${title}</div><div class="body">${body}</div></div>`;
+  el.innerHTML=`<div class="icon" style="background:${color}">${mark}</div><div style="flex:1"><div class="app"><span>${app}</span><span>今</span></div><div class="title">${title}</div><div class="body">${body}</div><div class="life" style="width:100%"></div></div><div class="stash">貯める</div>`;
   el.onclick=()=>openNoti(creepy,body);
+  const lifeMs=Math.max(2600,5200-count*90);
+  const life=el.querySelector(".life");requestAnimationFrame(()=>{life.style.transitionDuration=lifeMs+"ms";life.style.width="0%"});
+  const expire=setTimeout(()=>{if(playing&&el.isConnected)openNoti(creepy,body+"（放置しすぎて開いてしまった）")},lifeMs);
+  el.querySelector(".stash").onclick=e=>{e.stopPropagation();clearTimeout(expire);el.style.transition="all .3s";el.style.transform="translateY(40px) scale(.9)";el.style.opacity="0";setTimeout(()=>el.remove(),300);count++;$("count").textContent=count;$("meter").style.width=Math.min(100,count*4)+"%";if(count%10===0)$("msg").textContent=count+"件貯まった。まだいける？";beep(1320,.06);buzz(20)};
   const list=$("list");list.prepend(el);
   while(list.children.length>5)list.lastChild.remove();
-  count++;$("count").textContent=count;
-  $("meter").style.width=Math.min(100,count*4)+"%";
-  $("msg").textContent=creepy?"……今のは、開いちゃだめな気がする":count%10===0?count+"件貯まった。まだ我慢できる？":"開くな、開くな……";
+  $("msg").textContent=creepy?"……今のは、開いちゃだめな気がする":"開くな、貯めろ……";
   beep(creepy?220:880+Math.random()*220,creepy?.25:.08);buzz(creepy?[60,40,60]:35);
   const delay=Math.max(650,2100-count*55);
   spawnId=setTimeout(spawn,delay*(0.75+Math.random()*0.5));
@@ -119,7 +123,7 @@ function openNoti(creepy,body){
 }
 function start(){
   count=0;used=[];$("count").textContent=0;$("meter").style.width="0";$("list").innerHTML="";
-  $("overlay").style.display="none";$("msg").textContent="通知を開かずに貯め続けよう";
+  $("overlay").style.display="none";$("msg").textContent="通知の「貯める」を押して箱にしまおう。本体を押すと開く";
   playing=true;startAt=Date.now();
   timerId=setInterval(()=>{$("timer").textContent=((Date.now()-startAt)/1000).toFixed(1)},100);
   spawnId=setTimeout(spawn,600);
