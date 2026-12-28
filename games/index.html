@@ -18,7 +18,11 @@ header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.92);backdr
 .logo{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:.02em;white-space:nowrap;cursor:pointer;flex:none}
 .name-wrap{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;vertical-align:bottom}
 .name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.official-badge{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#111111;color:#ffffff;font-size:10px;font-weight:900;line-height:1;flex:none}
+.official-badge{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:#111111;color:#ffffff;font-size:11px;font-weight:900;line-height:1;flex:none;cursor:pointer;border:0;padding:0;vertical-align:middle;position:relative;z-index:3}
+.official-badge:hover{background:#404040}.official-badge:active{transform:scale(.92)}.official-badge:focus-visible{outline:2px solid #111111;outline-offset:2px}
+.official-info-icon{width:54px;height:54px;border-radius:50%;background:#111111;color:#ffffff;display:grid;place-items:center;font-size:30px;font-weight:900;margin:2px auto 0}
+.official-info-text{line-height:1.8;color:#262626;text-align:left}
+.official-info-note{background:#f5f5f5;border:1px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.75;color:var(--muted);font-size:13px}
 #registerBtn{display:inline-flex;align-items:center;gap:4px;max-width:230px;min-width:0;overflow:hidden}
 #registerBtn .btn-suffix{flex:none}
 #openPost1{flex:none}
@@ -453,6 +457,16 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
   <div class="modal-body" id="newsList"></div>
 </div></div>
 
+<div class="modal-backdrop" id="officialModal" role="dialog" aria-modal="true" aria-labelledby="officialTitle"><div class="modal-window">
+  <div class="modal-head"><span id="officialTitle">公式アカウント</span><button class="modal-close" onclick="closeModal('officialModal')">閉じる</button></div>
+  <div class="modal-body">
+    <div class="official-info-icon" aria-hidden="true">✓</div>
+    <p class="official-info-text">このチェックマークは、とかちゃん.comの運営が公式アカウントとして認めたアカウントに表示されます。</p>
+    <div class="official-info-note">名前やアイコンが似ていても、チェックマークのないアカウントは公式ではありません。なりすましアカウントにご注意ください。</div>
+    <button class="btn btn-dark" onclick="closeModal('officialModal')">わかった</button>
+  </div>
+</div></div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -486,9 +500,17 @@ function nameParts(v,fallback){
   if(!name)name=cleanName(fallback)||"ユーザー";
   return{name,official};
 }
+function officialBadgeHtml(){
+  return '<span class="official-badge" role="button" tabindex="0" title="公式アカウントについて" aria-label="公式アカウントについて" onclick="openOfficialInfo(event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){openOfficialInfo(event)}">✓</span>';
+}
+function openOfficialInfo(e){
+  if(e){e.preventDefault();e.stopPropagation()}
+  $("officialModal").classList.add("open");
+  return false;
+}
 function nameHtml(v,fallback){
   const p=nameParts(v,fallback);
-  return '<span class="name-wrap"><span class="name-text">'+esc(p.name)+'</span>'+(p.official?'<span class="official-badge" title="公式" aria-label="公式">✓</span>':"")+"</span>";
+  return '<span class="name-wrap"><span class="name-text">'+esc(p.name)+'</span>'+(p.official?officialBadgeHtml():"")+"</span>";
 }
 function plainName(v,fallback){return nameParts(v,fallback).name}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
@@ -1000,7 +1022,7 @@ async function showProfile(ownerId,encodedName){
   $("profAvatar").style.background=prof&&prof.is_creator?"linear-gradient(135deg,#111111,#404040)":"#262626";
   $("profName").innerHTML=nameHtml(name);
   $("profRole").textContent=prof&&prof.is_creator?"開発者":"ユーザー";
-  $("profId").innerHTML="<span class=\"name-text\">@"+esc(plainName(name).replace(/[^a-zA-Z0-9_]/g,"").toLowerCase()||"user")+"</span>"+(nameParts(name).official?'<span class="official-badge" title="公式" aria-label="公式">✓</span>':"");
+  $("profId").innerHTML="<span class=\"name-text\">@"+esc(plainName(name).replace(/[^a-zA-Z0-9_]/g,"").toLowerCase()||"user")+"</span>"+(nameParts(name).official?officialBadgeHtml():"");
   $("profBio").textContent=prof&&prof.bio?prof.bio:"自己紹介はまだありません。";
   $("profGames").textContent=myGames.length;
   $("profPlaysLine").textContent="合計 "+myGames.reduce((a,g)=>a+Number(g.plays||0),0)+"回プレイされています";
