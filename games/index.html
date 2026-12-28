@@ -459,6 +459,13 @@ const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??
 let history=store.get("hiroba_history",[]);
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function cleanName(v){const t=String(v??"").trim();return(!t||t==="null"||t==="undefined")?"":t}
+function displayName(v,fallback){return cleanName(v)||cleanName(fallback)||"ユーザー"}
+function myDisplayName(){
+  const meta=(sessionUser&&sessionUser.user_metadata)||{};
+  const uid=cleanName(sessionUser&&sessionUser.email).split("@")[0];
+  return displayName(myProfile&&myProfile.name,cleanName(meta.name)||uid);
+}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 function badgeOf(g){
   const days=(Date.now()-new Date(g.created_at).getTime())/86400000;
@@ -512,16 +519,23 @@ async function ensureProfile(){
     const meta=sessionUser.user_metadata||{};
     const ins=await sb.from("profiles").insert({
       id:sessionUser.id,
-      name:meta.name||(sessionUser.email||"ユーザー").split("@")[0],
+      name:cleanName(meta.name)||cleanName(sessionUser.email).split("@")[0]||"ユーザー",
       is_creator:!!meta.is_creator
     }).select().single();
     data=ins.data||null;
     if(ins.error&&isSetupError(ins.error))markSetup();
   }
+  if(data&&!cleanName(data.name)){
+    const meta=sessionUser.user_metadata||{};
+    const fill=cleanName(meta.name)||cleanName(sessionUser.email).split("@")[0]||"ユーザー";
+    data.name=fill;
+    const up=await sb.from("profiles").update({name:fill}).eq("id",sessionUser.id);
+    if(up.error&&isSetupError(up.error))markSetup();
+  }
   myProfile=data;
 }
 function applyUser(){
-  $("registerBtn").textContent=myProfile?myProfile.name+" のマイページ":"ユーザー登録";
+  $("registerBtn").textContent=sessionUser?myDisplayName()+" のマイページ":"ユーザー登録";
 }
 async function refreshAuth(){
   if(!sb)return;
@@ -571,7 +585,7 @@ async function openDeveloper(){
 function openPost(){
   editingId=null;$("postModalTitle").textContent="新規ゲームを投稿する";$("postSubmit").textContent="一覧に掲載する";
   document.querySelectorAll(".postImageUrl").forEach(i=>i.value="");renderImagePreviews();
-  if(myProfile)$("postAuthor").value=myProfile.name;
+  if(sessionUser)$("postAuthor").value=myDisplayName();
   if(sessionUser&&myProfile&&myProfile.is_creator){$("postModal").classList.add("open");return}
   pendingAfterAuth="post";
   if(sessionUser){openDeveloper();return}
@@ -669,7 +683,7 @@ function openNews(){
 function filtered(){
   return games.filter(g=>{
     const q=currentSearch;
-    if(q&&!(g.title+g.genre+g.author_name).toLowerCase().includes(q))return false;
+    if(q&&!(g.title+g.genre+displayName(g.author_name)).toLowerCase().includes(q))return false;
     if(["すべて","新着","人気","ランキング"].includes(currentCategory))return true;
     return g.genre===currentCategory;
   });
@@ -682,7 +696,7 @@ function cardHtml(g){
   (b?'<span class="thumb-badge '+(b==="HOT"?"hot":"")+'">'+b+"</span>":"")+
   (gameImages(g)[0]?"":'<div><div class="thumb-main">'+esc(g.thumb_text||g.title)+'</div><div class="thumb-sub">'+esc(g.genre)+"</div></div>")+"</div>"+
   '<div class="game-body"><div class="game-genre">['+esc(g.genre)+']</div><h3 class="game-title">'+esc(g.title)+"</h3>"+
-  '<div class="game-footer"><span class="author-link" onclick="event.stopPropagation();showProfile(\''+g.owner+'\',\''+encodeURIComponent(g.author_name)+'\')">'+esc(g.author_name)+"</span><span>"+g.plays+"回プレイ</span></div>"+
+  '<div class="game-footer"><span class="author-link" onclick="event.stopPropagation();showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+esc(displayName(g.author_name))+"</span><span>"+g.plays+"回プレイ</span></div>"+
   '<button class="btn" style="margin-top:8px;padding:5px 12px;'+(favs.has(g.id)?"background:#ffd60a;color:#111;border-color:#ffd60a;":"")+'" onclick="event.stopPropagation();toggleFav(\''+g.id+'\')">'+(favs.has(g.id)?"★ お気に入り済み":"☆ お気に入り")+"</button></div></article>";
 }
 function renderPickup(){
@@ -703,13 +717,13 @@ function renderPickup(){
     '<h1 class="pickup-title">'+esc(g.title)+"</h1>"+
     '<p class="pickup-desc">'+esc(g.description||"説明はまだありません。")+"</p>"+
     '<button class="btn btn-dark" onclick="playGame(\''+g.id+'\')">今すぐ遊ぶ</button>'+
-    '<div class="pickup-meta"><span>作者: <span class="author-link" onclick="showProfile(\''+g.owner+'\',\''+encodeURIComponent(g.author_name)+'\')">'+esc(g.author_name)+"</span></span><span>遊ばれた回数: "+g.plays+"回</span></div></div></div>";
+    '<div class="pickup-meta"><span>作者: <span class="author-link" onclick="showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+esc(displayName(g.author_name))+"</span></span><span>遊ばれた回数: "+g.plays+"回</span></div></div></div>";
 }
 function renderRanking(){
   const top=[...games].sort((a,b)=>b.plays-a.plays).slice(0,5);
   $("rankingList").innerHTML=top.length?top.map((g,i)=>
     '<li class="ranking-item" onclick="playGame(\''+g.id+'\')"><div class="rank-num">'+(i+1)+"</div>"+
-    '<div class="rank-info"><div class="rank-title">'+esc(g.title)+'</div><div class="rank-sub">'+esc(g.author_name)+" ・ "+esc(g.genre)+"</div></div>"+
+    '<div class="rank-info"><div class="rank-title">'+esc(g.title)+'</div><div class="rank-sub">'+esc(displayName(g.author_name))+" ・ "+esc(g.genre)+"</div></div>"+
     '<div class="rank-plays">'+g.plays+"回</div></li>"
   ).join(""):'<li class="ranking-item" style="cursor:default">まだ掲載がありません</li>';
 }
@@ -734,11 +748,11 @@ function renderTags(){
 }
 function renderFeeds(){
   $("recentComments").innerHTML=recentComments.length?recentComments.map(c=>
-    "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(c.user_name)+" ・ "+esc(c.hiroba_games?c.hiroba_games.title:"")+"</div></li>"
+    "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(displayName(c.user_name))+" ・ "+esc(c.hiroba_games?c.hiroba_games.title:"")+"</div></li>"
   ).join(""):"<li>まだコメントはありません</li>";
   const recent=[...games].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);
   $("recentGames").innerHTML=recent.length?recent.map(g=>
-    '<li style="cursor:pointer" onclick="playGame(\''+g.id+'\')"><b>'+esc(g.title)+'</b><div class="feed-meta">'+esc(g.author_name)+" ・ "+esc(g.genre)+"</div></li>"
+    '<li style="cursor:pointer" onclick="playGame(\''+g.id+'\')"><b>'+esc(g.title)+'</b><div class="feed-meta">'+esc(displayName(g.author_name))+" ・ "+esc(g.genre)+"</div></li>"
   ).join(""):"<li>まだ掲載がありません</li>";
 }
 function renderAll(){renderCategories();renderPickup();renderRanking();renderGames();renderStats();renderTags();renderFeeds()}
@@ -749,7 +763,7 @@ async function playGame(id){
   const g=games.find(x=>x.id===id);if(!g)return;selectedId=id;
   $("playTitle").textContent=g.title;
   $("playDesc").textContent=g.description||"説明はまだありません。";
-  $("playAuthor").innerHTML='<span class="author-link" onclick="closeModal(\'playModal\');showProfile(\''+g.owner+'\',\''+encodeURIComponent(g.author_name)+'\')">'+esc(g.author_name)+"</span>";
+  $("playAuthor").innerHTML='<span class="author-link" onclick="closeModal(\'playModal\');showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+esc(displayName(g.author_name))+"</span>";
   $("playGenre").textContent=g.genre;$("playCount").textContent=g.plays;
   $("playLink").href=g.url;
   const imgs=gameImages(g),gal=$("playGallery");
@@ -788,7 +802,7 @@ async function loadGameComments(gameId){
     .order("created_at",{ascending:false}).limit(50);
   if(error){$("gameComments").innerHTML="<li>コメントを読み込めませんでした</li>";return}
   $("gameComments").innerHTML=data.length?data.map(c=>
-    "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(c.user_name)+" ・ "+new Date(c.created_at).toLocaleDateString("ja-JP")+"</div></li>"
+    "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(displayName(c.user_name))+" ・ "+new Date(c.created_at).toLocaleDateString("ja-JP")+"</div></li>"
   ).join(""):"<li>まだコメントはありません</li>";
 }
 $("commentForm").addEventListener("submit",async e=>{
@@ -797,7 +811,7 @@ $("commentForm").addEventListener("submit",async e=>{
   const body=$("commentInput").value.trim();if(!body||!selectedId)return;
   const {error}=await sb.from("hiroba_comments").insert({
     game_id:selectedId,user_id:sessionUser.id,
-    user_name:myProfile?myProfile.name:"ユーザー",body});
+    user_name:sessionUser?myDisplayName():"ユーザー",body});
   if(error){toast("コメントに失敗しました");return}
   $("commentInput").value="";toast("コメントしました");
   loadGameComments(selectedId);loadAll();
@@ -829,7 +843,7 @@ $("postForm").addEventListener("submit",async e=>{
   const imageUrls=[...document.querySelectorAll(".postImageUrl")].map(i=>i.value.trim()).filter(Boolean).slice(0,5);
   if(imageUrls.some(u=>!/^https:\/\//.test(u))){toast("画像URLは https:// から入力してください");return}
   const row={
-    author_name:$("postAuthor").value.trim()||myProfile.name,
+    author_name:cleanName($("postAuthor").value)||myDisplayName(),
     title:$("postTitle").value.trim(),url,
     genre:$("postGenre").value,
     thumb_text:$("postThumb").value.trim()||$("postTitle").value.trim().slice(0,14),
@@ -863,7 +877,7 @@ function editGame(id){
   const g=games.find(x=>x.id===id);if(!g)return;
   editingId=id;
   $("postModalTitle").textContent="ゲームを編集する";$("postSubmit").textContent="更新する";
-  $("postTitle").value=g.title;$("postAuthor").value=g.author_name;$("postUrl").value=g.url;
+  $("postTitle").value=g.title;$("postAuthor").value=displayName(g.author_name,myDisplayName());$("postUrl").value=g.url;
   $("postGenre").value=g.genre;$("postThumb").value=g.thumb_text||"";
   $("postColor").value=g.color||"#111111";$("postDesc").value=g.description||"";
   const imgs=gameImages(g);
@@ -889,8 +903,8 @@ function showView(name){
 }
 async function renderMyPage(){
   if(!myProfile)return;
-  $("myName").textContent=myProfile.name;
-  $("myAvatar").textContent=myProfile.name.slice(0,1);
+  $("myName").textContent=myDisplayName();
+  $("myAvatar").textContent=myDisplayName().slice(0,1);
   $("myBio").textContent=myProfile.bio||"自己紹介はまだありません";
   const favGames=games.filter(g=>favs.has(g.id));
   $("myPlayed").textContent=history.filter(id=>games.some(g=>g.id===id)).length;
@@ -914,19 +928,19 @@ async function renderMyPage(){
 }
 async function editMyProfile(){
   if(!myProfile)return;
-  const name=prompt("ユーザー名を編集",myProfile.name);if(name===null)return;
+  const name=prompt("ユーザー名を編集",myDisplayName());if(name===null)return;
   const bio=prompt("自己紹介を編集",myProfile.bio||"");if(bio===null)return;
   const {error}=await sb.from("profiles").update({
-    name:name.trim()||myProfile.name,bio:bio.trim(),updated_at:new Date().toISOString()
+    name:cleanName(name)||myDisplayName(),bio:bio.trim(),updated_at:new Date().toISOString()
   }).eq("id",sessionUser.id);
   if(error){toast("更新に失敗しました");return}
-  myProfile.name=name.trim()||myProfile.name;myProfile.bio=bio.trim();
+  myProfile.name=cleanName(name)||myDisplayName();myProfile.bio=bio.trim();
   applyUser();renderMyPage();toast("プロフィールを更新しました");
 }
 async function renderPublisher(){
   if(!myProfile)return;
-  $("pubName").textContent=myProfile.name;
-  $("pubAvatar").textContent=myProfile.name.slice(0,1);
+  $("pubName").textContent=myDisplayName();
+  $("pubAvatar").textContent=myDisplayName().slice(0,1);
   const mine=games.filter(g=>sessionUser&&g.owner===sessionUser.id);
   const ranked=[...games].sort((a,b)=>b.plays-a.plays);
   $("pubGames").textContent=mine.length;
@@ -954,7 +968,7 @@ async function showProfile(ownerId,encodedName){
     const {data}=await sb.from("profiles").select("*").eq("id",ownerId).maybeSingle();
     prof=data;
   }
-  const name=prof?prof.name:profNameNow;
+  const name=displayName(prof&&prof.name,profNameNow);
   profNameNow=name;
   const mine=sessionUser&&sessionUser.id===ownerId;
   $("profAvatar").textContent=name.slice(0,1);
@@ -1054,12 +1068,12 @@ async function searchUsers(){
     .not("name","is",null)
     .limit(30);
   if(error){box.innerHTML='<div class="user-empty">検索に失敗しました。もう一度試してください。</div>';return}
-  const users=(data||[]).filter(u=>u.name);
+  const users=(data||[]).filter(u=>cleanName(u.name));
   if(!users.length){box.innerHTML='<div class="user-empty">「'+esc(q)+'」に一致するユーザーは見つかりませんでした。</div>';return}
   box.innerHTML=users.map(u=>
-    '<div class="user-result" onclick="showProfile(\''+u.id+'\',\''+encodeURIComponent(u.name)+'\')">'+
-    '<div class="user-avatar">'+esc(u.name.slice(0,1))+"</div>"+
-    '<div class="user-result-main"><div class="user-result-name">'+esc(u.name)+
+    '<div class="user-result" onclick="showProfile(\''+u.id+'\',\''+encodeURIComponent(displayName(u.name))+'\')">'+
+    '<div class="user-avatar">'+esc(displayName(u.name).slice(0,1))+"</div>"+
+    '<div class="user-result-main"><div class="user-result-name">'+esc(displayName(u.name))+
     (u.is_creator?'<span class="creator-badge">掲載者</span>':"")+"</div>"+
     '<div class="user-result-bio">'+esc(u.bio||"自己紹介はまだありません")+"</div></div></div>"
   ).join("");
