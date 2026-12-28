@@ -2,119 +2,146 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>とかちゃん.com ゲーム広場</title>
+<meta name="theme-color" content="#081426">
 <meta name="description" content="ウェブゲームを誰でも投稿して宣伝できる広場。登録無料。">
 <style>
-:root{--bg:#f4f4f2;--surface:#fff;--ink:#111;--sub:#555;--shadow:4px 4px 0 #111;--shadow-sm:2px 2px 0 #111;--radius:6px}
+:root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2e;--panel2:#11233a;--line:#1d3552;--text:#eef5ff;--muted:#91a6c2;--blue:#398bff;--cyan:#55d6ff;--radius:16px;--ink:#eef5ff;--sub:#91a6c2;--surface:#0d1b2e;--shadow:0 18px 35px rgba(0,0,0,.35);--shadow-sm:0 8px 20px rgba(0,0,0,.25)}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
-a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}
-.container{max-width:1120px;margin:auto;padding:0 16px}
-.box{background:var(--surface);border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow)}
-.section-title{font-size:16px;font-weight:800;border-left:5px solid #e63946;padding-left:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
-.section-title .sub{font-size:11px;color:var(--sub)}
-header{background:var(--ink);color:#fff;position:sticky;top:0;z-index:100}
-.header-inner{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
-.logo{display:flex;align-items:baseline;gap:8px;font-weight:900;white-space:nowrap;cursor:pointer}
-.logo-main{font-size:20px}.logo-sub{font-size:11px;border:1px solid #777;padding:1px 6px;border-radius:3px;color:#ddd}
-.header-actions{display:flex;gap:8px;flex:1;justify-content:flex-end}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:radial-gradient(ellipse at 80% -10%,#123d70 0,transparent 36%),var(--bg);color:var(--text);font-size:14px;line-height:1.55}
+a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}button{cursor:pointer}
+.container{max-width:1180px;margin:auto;padding:0 22px}
+.box{background:linear-gradient(180deg,#102139,#0b1829);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.section-title{font-size:21px;font-weight:850;letter-spacing:-.02em;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.section-title .sub{font-size:12px;color:var(--muted);font-weight:600}
+header{position:sticky;top:0;z-index:100;background:rgba(7,17,31,.92);backdrop-filter:blur(16px);border-bottom:1px solid #1b3049}
+.header-inner{display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 22px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:.02em;white-space:nowrap;cursor:pointer}
+.logo:before{content:"と";width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:grid;place-items:center;color:#041326;font-weight:1000;box-shadow:0 7px 25px rgba(38,138,255,.35);flex:none}
+.logo-main{font-size:18px}.logo-sub{font-size:11px;border:1px solid var(--line);padding:2px 7px;border-radius:999px;color:var(--cyan)}
+.header-actions{display:flex;gap:9px;flex:1;justify-content:flex-end;align-items:center;min-width:0}
 .search-box{display:flex;max-width:280px;width:100%}
-.search-box input{width:100%;background:#222;border:1.5px solid #666;border-right:none;border-radius:var(--radius) 0 0 var(--radius);padding:7px 10px;color:#fff;outline:none;min-width:0}
-.search-box button{background:#333;border:1.5px solid #666;border-radius:0 var(--radius) var(--radius) 0;padding:0 12px;font-weight:700;color:#fff;cursor:pointer}
-.post-btn{background:#ffd60a;color:var(--ink);border:2px solid #fff;border-radius:var(--radius);padding:7px 14px;font-weight:800;cursor:pointer;white-space:nowrap}
-.category-bar{background:#fff;border-bottom:2px solid var(--ink)}
-.category-list{display:flex;overflow-x:auto;list-style:none;scrollbar-width:none}
+.search-box input{width:100%;background:#0c1a2c;border:1px solid var(--line);border-right:none;border-radius:12px 0 0 12px;padding:10px 13px;color:#fff;outline:none;min-width:0}
+.search-box input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(57,139,255,.15)}
+.search-box button{background:var(--panel2);border:1px solid var(--line);border-radius:0 12px 12px 0;padding:0 14px;font-weight:700;color:var(--text);cursor:pointer}
+.post-btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 15px;font-weight:750;cursor:pointer;white-space:nowrap;transition:.2s}
+.post-btn:hover{transform:translateY(-1px);border-color:#477eb9}
+#openPost1{background:linear-gradient(135deg,#2879ed,#36b9ed);border:0;color:#031326;box-shadow:0 8px 24px rgba(35,139,255,.25)}
+.category-bar{background:rgba(11,25,42,.85);border-bottom:1px solid var(--line)}
+.category-list{display:flex;overflow-x:auto;list-style:none;scrollbar-width:none;gap:6px;padding:8px 0}
 .category-list::-webkit-scrollbar{display:none}
-.category-list button{background:none;border:none;border-right:1px solid #ddd;padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
-.category-list button.active{background:#0a2450;color:#fff}
-.ticker-wrap{background:#eaeae6;border-bottom:2px solid var(--ink);overflow:hidden;height:32px;display:flex;align-items:center}
-.ticker-label{background:#e63946;color:#fff;font-size:11px;font-weight:800;padding:0 12px;height:100%;display:flex;align-items:center;white-space:nowrap;z-index:2}
-.ticker-track{display:flex;white-space:nowrap;animation:marquee 28s linear infinite}
+.category-list button{background:#0b192a;border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap}
+.category-list button:hover,.category-list button.active{background:#123b67;color:#dff4ff;border-color:#2b85d8}
+.ticker-wrap{background:#0a1830;border-bottom:1px solid var(--line);overflow:hidden;height:34px;display:flex;align-items:center}
+.ticker-label{background:linear-gradient(135deg,#2879ed,#36b9ed);color:#031326;font-size:11px;font-weight:850;padding:0 14px;height:100%;display:flex;align-items:center;white-space:nowrap;z-index:2}
+.ticker-track{display:flex;white-space:nowrap;animation:marquee 28s linear infinite;color:var(--muted)}
 .ticker-item{font-size:12px;font-weight:600;padding-right:48px}
 @keyframes marquee{to{transform:translateX(-50%)}}
-.setup-banner{display:none;background:#ffd60a;border-bottom:2px solid var(--ink);padding:12px 16px;font-weight:800;text-align:center}
-main{padding:20px 0 40px;display:flex;flex-direction:column;gap:24px}
+.setup-banner{display:none;background:#3a2f07;color:#ffd60a;border-bottom:1px solid #6b5708;padding:12px 16px;font-weight:800;text-align:center}
+main{padding:24px 22px 48px;display:flex;flex-direction:column;gap:26px}
+.hero{padding:34px 0 6px;display:grid;grid-template-columns:1.25fr .75fr;gap:28px;align-items:center}
+.eyebrow{color:var(--cyan);font-size:12px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}
+.hero h1{font-size:clamp(36px,5.5vw,60px);line-height:1.08;letter-spacing:-.04em;margin:14px 0}
+.hero h1 span{background:linear-gradient(90deg,#62a7ff,#65e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);max-width:560px;margin:0 0 22px}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap}
+.hero-art{min-height:260px;border:1px solid #24517a;border-radius:28px;position:relative;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,rgba(16,44,76,.55),rgba(11,25,43,.88) 70%),url("https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1200&q=70&auto=format&fit=crop") center/cover,#102c4c}
+.hero-art:before,.hero-art:after{content:"";position:absolute;border-radius:50%}
+.hero-art:before{width:230px;height:230px;background:rgba(35,140,255,.22);right:-35px;top:-70px}
+.hero-art:after{width:170px;height:170px;background:rgba(72,213,255,.16);left:-55px;bottom:-70px}
+.hero-art .orb{font-size:34px;font-weight:1000;letter-spacing:.06em;z-index:1;color:#fff;text-shadow:0 10px 28px rgba(0,0,0,.8);background:rgba(6,20,38,.55);border:1px solid rgba(255,255,255,.25);padding:14px 22px;border-radius:18px;backdrop-filter:blur(6px)}
+.art-label{position:absolute;bottom:18px;left:20px;color:#b9d8f7;font-size:12px;letter-spacing:.15em;font-weight:800;z-index:1}
 .hero-grid{display:grid;grid-template-columns:1.45fr 1fr;gap:20px}
 .pickup-card,.ranking-panel{overflow:hidden;display:flex;flex-direction:column}
-.pickup-header,.ranking-header{background:var(--ink);color:#fff;padding:7px 14px;font-size:11px;font-weight:800;letter-spacing:.08em;display:flex;justify-content:space-between}
-.pickup-body{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;padding:16px;align-items:center;flex:1}
-.pickup-visual{border:2px solid var(--ink);border-radius:var(--radius);aspect-ratio:16/10;background:#141414;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center}
-.pickup-thumb{font-size:34px;font-weight:900;line-height:1.2;word-break:break-all}
+.pickup-header,.ranking-header{background:rgba(6,20,38,.65);color:var(--cyan);padding:11px 16px;font-size:11px;font-weight:850;letter-spacing:.12em;display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+.pickup-body{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;padding:18px;align-items:center;flex:1}
+.pickup-visual{border:1px solid #24517a;border-radius:18px;aspect-ratio:16/10;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center;position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(16,44,76,.45),rgba(7,17,31,.88)),url("https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1000&q=70&auto=format&fit=crop") center/cover,#141414}
+.pickup-thumb{font-size:32px;font-weight:900;line-height:1.2;word-break:break-all;position:relative;z-index:1;text-shadow:0 8px 24px rgba(0,0,0,.8)}
 .pickup-info{display:flex;flex-direction:column;gap:10px}
-.badge{font-size:10px;font-weight:800;padding:2px 6px;border:1.5px solid var(--ink);border-radius:3px;background:#fff}
+.badge{font-size:10px;font-weight:800;padding:3px 8px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(6,20,38,.72);color:#d6eaff}
 .badge-invert{background:#e63946;color:#fff;border-color:#e63946}
-.pickup-title{font-size:23px;font-weight:900;line-height:1.25}
-.pickup-desc{font-size:12.5px;color:var(--sub)}
-.pickup-meta{font-size:11px;font-weight:700;border-top:1px dashed #bbb;padding-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;font-weight:800;border:2px solid var(--ink);border-radius:var(--radius);padding:9px 18px;cursor:pointer;background:#fff;box-shadow:var(--shadow-sm)}
-.btn:active{transform:translate(2px,2px);box-shadow:none}
+.pickup-title{font-size:24px;font-weight:900;line-height:1.25}
+.pickup-desc{font-size:13px;color:var(--muted);line-height:1.7}
+.pickup-meta{font-size:12px;font-weight:650;border-top:1px dashed var(--line);padding-top:9px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;font-weight:750;border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer;background:var(--panel2);color:var(--text);transition:.2s}
+.btn:hover{transform:translateY(-1px);border-color:#477eb9}
 .btn:disabled{opacity:.55;cursor:default}
-.btn-dark{background:var(--ink);color:#fff}
+.btn-dark{background:linear-gradient(135deg,#2879ed,#36b9ed);border:0;color:#031326;box-shadow:0 8px 24px rgba(35,139,255,.25)}
 .ranking-list{list-style:none;display:flex;flex-direction:column;flex:1}
-.ranking-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1.5px solid var(--ink);cursor:pointer}
-.ranking-item:last-child{border-bottom:none}.ranking-item:hover{background:#f0f0ec}
-.rank-num{width:26px;height:26px;border:2px solid var(--ink);border-radius:4px;display:grid;place-items:center;font-weight:900;font-size:12px;flex:none}
-.ranking-item:nth-child(1) .rank-num{background:#ffd60a;color:#111}
-.ranking-item:nth-child(2) .rank-num{background:#c0c8d4;color:#111}
-.ranking-item:nth-child(3) .rank-num{background:#e0a458;color:#111}
+.ranking-item{display:flex;align-items:center;gap:11px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.ranking-item:last-child{border-bottom:none}.ranking-item:hover{background:rgba(57,139,255,.08)}
+.rank-num{width:28px;height:28px;border:1px solid var(--line);border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:12px;flex:none;background:#0b192a;color:var(--muted)}
+.ranking-item:nth-child(1) .rank-num{background:#ffd60a;color:#111;border-color:#ffd60a}
+.ranking-item:nth-child(2) .rank-num{background:#c0c8d4;color:#111;border-color:#c0c8d4}
+.ranking-item:nth-child(3) .rank-num{background:#e0a458;color:#111;border-color:#e0a458}
 .rank-info{flex:1;min-width:0}.rank-title{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rank-sub{font-size:11px;color:var(--sub)}.rank-plays{font-size:11px;font-weight:800;white-space:nowrap}
-.stats-strip{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
-.stat-cell{padding:12px 16px;border-right:2px solid var(--ink);text-align:center}
-.stat-cell:last-child{border-right:none}
-.stat-label{font-size:11px;font-weight:700;color:var(--sub)}
-.stat-value{font-size:23px;font-weight:900}
+.rank-sub{font-size:11px;color:var(--muted)}.rank-plays{font-size:11px;font-weight:800;white-space:nowrap;color:var(--cyan)}
+.author-link{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.stats-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat-cell{background:#0b192a;border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-align:left}
+.stat-label{font-size:12px;color:var(--muted)}
+.stat-value{font-size:24px;font-weight:900}
 .games-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.game-card{display:flex;flex-direction:column;overflow:hidden;cursor:pointer;transition:transform .1s,box-shadow .1s}
-.game-card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
-.game-thumb{aspect-ratio:16/10;border-bottom:2px solid var(--ink);background:#1a1a1a;color:#fff;position:relative;display:grid;place-items:center;padding:12px;text-align:center}
-.thumb-badge{position:absolute;top:8px;left:8px;font-size:10px;font-weight:900;padding:2px 6px;border:1.5px solid var(--ink);border-radius:3px;background:#ffd60a;color:var(--ink)}
-.thumb-badge.hot{background:#e63946;color:#fff;border-color:#fff}
-.thumb-main{font-size:17px;font-weight:900;margin-bottom:4px;word-break:break-all}
-.thumb-sub{font-size:9px;color:#ddd;letter-spacing:.12em}
-.game-body{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
-.game-genre{font-size:10px;font-weight:800;color:var(--sub)}
-.game-title{font-size:14px;font-weight:900;line-height:1.3}
-.game-footer{margin-top:auto;padding-top:8px;border-top:1px solid #e0e0e0;display:flex;justify-content:space-between;font-size:11px;color:var(--sub);font-weight:700}
-.author-link{cursor:pointer;text-decoration:underline}
+.game-card{display:flex;flex-direction:column;overflow:hidden;cursor:pointer;transition:.22s;border:1px solid var(--line);background:linear-gradient(180deg,#102139,#0b1829);border-radius:18px}
+.game-card:hover{transform:translateY(-4px);border-color:#397bb6;box-shadow:0 18px 35px rgba(0,0,0,.35)}
+.game-thumb{aspect-ratio:16/10;border-bottom:1px solid var(--line);color:#fff;position:relative;display:grid;place-items:center;padding:14px;text-align:center;overflow:hidden}
+.game-thumb:before{content:"";position:absolute;width:190px;height:190px;border:1px solid rgba(255,255,255,.14);border-radius:50%;box-shadow:0 0 0 24px rgba(255,255,255,.03),0 0 0 48px rgba(255,255,255,.02)}
+.game-thumb>*{position:relative;z-index:1}
+.thumb-badge{position:absolute;top:11px;left:11px;font-size:10px;font-weight:900;padding:4px 8px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:rgba(6,20,38,.75);color:#d6eaff;z-index:2}
+.thumb-badge.hot{background:#e63946;color:#fff;border-color:#e63946}
+.thumb-main{font-size:19px;font-weight:900;margin-bottom:4px;text-shadow:0 8px 22px rgba(0,0,0,.65)}
+.thumb-sub{font-size:9px;color:#cfe6ff;letter-spacing:.12em}
+.game-body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.game-genre{font-size:10px;font-weight:800;color:var(--cyan)}
+.game-title{font-size:15px;font-weight:850;line-height:1.35}
+.game-footer{margin-top:auto;padding-top:9px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);font-weight:650}
 .meta-grid{display:grid;grid-template-columns:1fr 1.6fr;gap:20px}
-.tag-cloud{padding:14px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
-.tag-btn{font-size:12px;font-weight:700;padding:5px 10px;border:1.5px solid var(--ink);border-radius:var(--radius);background:#fff;cursor:pointer}
-.tag-btn:hover,.tag-btn.active{background:#0a2450;color:#fff;border-color:#0a2450}
+.tag-cloud{padding:16px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.tag-btn{font-size:12px;font-weight:700;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:#0b192a;color:var(--muted);cursor:pointer}
+.tag-btn:hover,.tag-btn.active{background:#123b67;color:#dff4ff;border-color:#2b85d8}
 .activity-split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.feed-box{padding:12px 14px}
-.feed-title{font-size:13px;font-weight:900;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:8px}
-.feed-list{list-style:none;display:flex;flex-direction:column;gap:8px}
-.feed-list li{font-size:12px;border-bottom:1px dashed #ccc;padding-bottom:6px}
+.feed-box{padding:16px}
+.feed-title{font-size:14px;font-weight:850;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.feed-list{list-style:none;display:flex;flex-direction:column;gap:9px}
+.feed-list li{font-size:12.5px;border-bottom:1px dashed var(--line);padding-bottom:7px;color:#d7e6f7}
 .feed-list li:last-child{border-bottom:none}
-.feed-meta{font-size:10.5px;color:var(--sub);font-weight:700}
-.cta-banner{background:#0a2450;color:#fff;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
-.cta-banner h2{font-size:20px;font-weight:900;margin-bottom:4px}
-.cta-banner p{font-size:13px;color:#ccc}
-.cta-btn{background:#fff;color:var(--ink);border:2px solid #fff;border-radius:var(--radius);padding:12px 22px;font-weight:900;cursor:pointer;white-space:nowrap}
-footer{background:#fff;border-top:2px solid var(--ink);padding:24px 0;font-size:12px}
+.feed-meta{font-size:11px;color:var(--muted);font-weight:650}
+.cta-banner{border:1px solid #24517a;border-radius:22px;padding:26px;display:flex;align-items:center;justify-content:space-between;gap:20px;background:linear-gradient(110deg,rgba(16,43,73,.88),rgba(13,27,46,.94)),url("https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&q=70&auto=format&fit=crop") center/cover,#102b49}
+.cta-banner h2{font-size:21px;margin-bottom:6px}
+.cta-banner p{color:var(--muted);font-size:13px;line-height:1.7}
+.cta-btn{background:linear-gradient(135deg,#2879ed,#36b9ed);color:#031326;border:0;border-radius:12px;padding:13px 22px;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 8px 24px rgba(35,139,255,.25)}
+footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);font-size:12px;background:rgba(7,17,31,.6)}
 .footer-inner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center}
 .footer-links{display:flex;gap:16px;list-style:none;font-weight:700;flex-wrap:wrap}
-.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:200}
+.footer-links a:hover{color:#fff;text-decoration:underline}
+.modal-backdrop{position:fixed;inset:0;background:rgba(2,9,20,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:200;backdrop-filter:blur(6px)}
 .modal-backdrop.open{display:flex}
-.modal-window{width:100%;max-width:520px;background:#fff;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:6px 6px 0 #000;overflow:hidden;max-height:90vh;overflow-y:auto}
-.modal-head{background:var(--ink);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
-.modal-close{background:none;border:1px solid #777;color:#fff;padding:2px 8px;border-radius:3px;cursor:pointer}
-.modal-body{padding:16px;display:flex;flex-direction:column;gap:12px}
-.form-group{display:flex;flex-direction:column;gap:4px}
-.form-group label{font-size:12px;font-weight:800}
-.form-group input,.form-group select,.form-group textarea{border:2px solid var(--ink);border-radius:var(--radius);padding:8px 10px;background:#fff;width:100%}
-.empty-state{grid-column:1/-1;text-align:center;padding:32px;background:#fff;border:2px dashed var(--ink);border-radius:var(--radius);font-weight:700;color:var(--sub)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#111;color:#fff;font-weight:800;padding:12px 20px;border-radius:var(--radius);border:2px solid #fff;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;z-index:300;max-width:90vw;text-align:center}
+.modal-window{width:100%;max-width:520px;background:#0d1b2e;border:1px solid #2a496a;border-radius:22px;box-shadow:0 25px 80px rgba(0,0,0,.6);overflow:hidden;max-height:90vh;overflow-y:auto;color:var(--text)}
+.modal-head{background:rgba(6,20,38,.7);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:850;border-bottom:1px solid var(--line)}
+.modal-close{background:transparent;border:1px solid var(--line);color:var(--muted);padding:4px 10px;border-radius:9px;cursor:pointer}
+.modal-body{padding:18px;display:flex;flex-direction:column;gap:13px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:12px;font-weight:800;color:#cfe6ff}
+.form-group input,.form-group select,.form-group textarea{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#0c1a2c;color:#fff;width:100%;outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(57,139,255,.15)}
+.empty-state{grid-column:1/-1;text-align:center;padding:40px 24px;background:rgba(11,25,42,.7);border:1px dashed var(--line);border-radius:18px;font-weight:700;color:var(--muted);line-height:1.8}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(20px);background:#0d1b2e;color:#fff;font-weight:800;padding:13px 20px;border-radius:14px;border:1px solid #2a496a;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;z-index:300;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
-@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.games-grid{grid-template-columns:repeat(2,1fr)}.meta-grid{grid-template-columns:1fr}}
-@media(max-width:600px){
-.logo-sub{display:none}.search-box{display:none}.header-inner{flex-wrap:wrap}.logo-main{font-size:17px}.post-btn{padding:6px 10px;font-size:12px}.header-actions{flex:none;margin-left:auto}.pickup-body{grid-template-columns:1fr}
+.mobilebar{display:none}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:30px}.hero-art{min-height:200px}.hero-grid{grid-template-columns:1fr}.games-grid{grid-template-columns:repeat(2,1fr)}.meta-grid{grid-template-columns:1fr}}
+@media(max-width:640px){
+.container{padding:0 15px}main{padding:18px 15px 40px}
+.header-inner{min-height:62px;padding:8px 15px;gap:8px}.logo-main{font-size:15px}.logo-sub{display:none}.logo:before{width:34px;height:34px}
+.search-box{display:none}.post-btn{padding:8px 10px;font-size:12px}
+.hero h1{font-size:38px}.hero-art{min-height:180px}.hero-art .orb{font-size:24px}
+.pickup-body{grid-template-columns:1fr}
 .stats-strip{grid-template-columns:repeat(2,1fr)}
-.stat-cell:nth-child(2){border-right:none}
-.stat-cell:nth-child(1),.stat-cell:nth-child(2){border-bottom:2px solid var(--ink)}
+.games-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+.game-body{padding:11px}.game-title{font-size:13.5px}.thumb-main{font-size:15px}
 .activity-split{grid-template-columns:1fr}
 .cta-banner{flex-direction:column;align-items:flex-start}.cta-btn{width:100%}
-.games-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+.mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:90;background:rgba(8,21,38,.95);border-top:1px solid var(--line);justify-content:space-around;padding:9px 5px calc(9px + env(safe-area-inset-bottom));backdrop-filter:blur(15px)}
+.mobilebar button{background:none;border:none;color:var(--muted);font-size:11px;text-align:center;cursor:pointer;font-weight:700}
+.mobilebar b{display:block;font-size:17px;color:#d9ebff;line-height:1.2}
 }
 </style></head>
 <body>
@@ -122,7 +149,7 @@ footer{background:#fff;border-top:2px solid var(--ink);padding:24px 0;font-size:
   <div class="logo" id="logo"><span class="logo-main">とかちゃん.com</span><span class="logo-sub">ゲーム広場</span></div>
   <div class="header-actions">
     <form class="search-box" id="searchForm"><input id="searchInput" type="search" placeholder="ゲームを検索"><button type="submit">検索</button></form>
-    <button class="post-btn" style="background:#fff" id="registerBtn" onclick="openRegister()">ユーザー登録</button>
+    <button class="post-btn" id="registerBtn" onclick="openRegister()">ユーザー登録</button>
     <button class="post-btn" id="openPost1">ゲームを投稿する</button>
   </div>
 </div></header>
@@ -131,6 +158,15 @@ footer{background:#fff;border-top:2px solid var(--ink);padding:24px 0;font-size:
 <div class="setup-banner" id="setupBanner">準備中: 管理者の設定待ちです。掲載と登録はもう少し待ってください。</div>
 
 <main class="container" id="view-home">
+  <section class="hero">
+    <div><div class="eyebrow">PLAY • CREATE • SHARE</div>
+    <h1>次のお気に入りに、<br><span>ここで出会おう。</span></h1>
+    <p>いろんなブラウザゲームを見つけて、すぐにプレイ。お気に入りを集めたり、自分のゲームをみんなに紹介したりしよう。</p>
+    <div class="hero-cta"><button class="btn btn-dark" onclick="document.getElementById('gamesGrid').scrollIntoView({behavior:'smooth'})">ゲームを探す</button>
+    <button class="btn" onclick="openPost()">ゲームを投稿する</button></div></div>
+    <div class="hero-art"><div class="orb">GAME SQUARE</div><div class="art-label">YOUR NEXT PLAY STARTS HERE</div></div>
+  </section>
+
   <section class="hero-grid">
     <article class="box pickup-card">
       <div class="pickup-header"><span>ピックアップ</span><span>FEATURED</span></div>
@@ -234,15 +270,15 @@ footer{background:#fff;border-top:2px solid var(--ink);padding:24px 0;font-size:
 </main>
 
 <main class="container" id="view-profile" style="display:none;max-width:760px">
-  <section style="background:#fff;border:2px solid #111;border-radius:6px;box-shadow:4px 4px 0 #111;overflow:hidden">
-    <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #e5e5e5">
+  <section class="box" style="overflow:hidden">
+    <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)">
       <button class="btn" style="padding:4px 12px" onclick="showView('home')">←</button>
       <b id="profId" style="font-size:17px"></b>
       <span class="badge badge-invert" id="profRole"></span>
     </div>
     <div style="display:flex;align-items:center;gap:18px;padding:18px 16px 6px">
       <div style="padding:3px;border-radius:50%;background:conic-gradient(#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75);flex:none">
-        <div id="profAvatar" style="width:82px;height:82px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-size:34px;font-weight:900;border:3px solid #fff">?</div>
+        <div id="profAvatar" style="width:82px;height:82px;border-radius:50%;background:#11233a;color:#fff;display:grid;place-items:center;font-size:34px;font-weight:900;border:3px solid #0d1b2e">?</div>
       </div>
       <div style="flex:1;display:grid;grid-template-columns:repeat(3,1fr);text-align:center">
         <div><b id="profGames" style="font-size:19px;display:block">0</b><span class="feed-meta">投稿</span></div>
@@ -259,17 +295,23 @@ footer{background:#fff;border-top:2px solid var(--ink);padding:24px 0;font-size:
         <button class="btn" onclick="shareProfile()">プロフィールをシェア</button>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #e5e5e5;text-align:center;font-weight:800">
-      <button id="profTabGrid" onclick="profTab('grid')" style="padding:11px;border:none;background:#fff;border-bottom:2.5px solid #111;cursor:pointer">▦ 投稿</button>
-      <button id="profTabList" onclick="profTab('list')" style="padding:11px;border:none;background:#fff;color:#888;cursor:pointer">☰ 一覧</button>
-      <button id="profTabComments" onclick="profTab('comments')" style="padding:11px;border:none;background:#fff;color:#888;cursor:pointer">コメント</button>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);text-align:center;font-weight:800">
+      <button id="profTabGrid" onclick="profTab('grid')" style="padding:11px;border:none;background:transparent;color:#fff;border-bottom:2.5px solid var(--cyan);cursor:pointer">▦ 投稿</button>
+      <button id="profTabList" onclick="profTab('list')" style="padding:11px;border:none;background:transparent;color:var(--muted);cursor:pointer">☰ 一覧</button>
+      <button id="profTabComments" onclick="profTab('comments')" style="padding:11px;border:none;background:transparent;color:var(--muted);cursor:pointer">コメント</button>
     </div>
-    <div id="profGridWrap"><div id="profGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#fff"></div></div>
+    <div id="profGridWrap"><div id="profGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--line)"></div></div>
     <div id="profListWrap" style="display:none;padding:14px"><div class="games-grid" id="profList" style="grid-template-columns:repeat(2,1fr)"></div></div>
     <div id="profCommentsWrap" style="display:none;padding:14px"><ul class="feed-list" id="profComments"><li>まだコメントはありません</li></ul></div>
   </section>
 </main>
 
+<nav class="mobilebar">
+  <button onclick="showView('home');window.scrollTo({top:0,behavior:'smooth'})"><b>⌂</b>ホーム</button>
+  <button onclick="showView('home');document.getElementById('gamesGrid').scrollIntoView({behavior:'smooth'})"><b>⌕</b>探す</button>
+  <button onclick="showView('home');document.getElementById('rankingList').scrollIntoView({behavior:'smooth'})"><b>☆</b>注目</button>
+  <button onclick="openPost()"><b>＋</b>投稿</button>
+</nav>
 <footer><div class="container footer-inner">
   <ul class="footer-links">
     <li><a href="#" onclick="return info('利用規約','投稿されたゲームの権利は作者に帰属します。違法・有害なリンクの投稿は禁止です。問題のある投稿は運営が削除することがあります。')">利用規約</a></li>
@@ -324,16 +366,16 @@ footer{background:#fff;border-top:2px solid var(--ink);padding:24px 0;font-size:
 <div class="modal-backdrop" id="registerModal"><div class="modal-window">
   <div class="modal-head"><span id="authTitle">ユーザー登録・ログイン</span><button class="modal-close" onclick="closeModal('registerModal')">閉じる</button></div>
   <form class="modal-body" id="registerForm">
-    <div style="display:grid;grid-template-columns:1fr 1fr;border:2px solid #111;border-radius:6px;overflow:hidden">
-      <button type="button" id="tabRegister" onclick="switchAuthMode('register')" style="padding:8px;font-weight:800;border:none;background:#111;color:#fff;cursor:pointer">新規ユーザー登録</button>
-      <button type="button" id="tabLogin" onclick="switchAuthMode('login')" style="padding:8px;font-weight:800;border:none;background:#fff;cursor:pointer">ログイン</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden">
+      <button type="button" id="tabRegister" onclick="switchAuthMode('register')" style="padding:8px;font-weight:800;border:none;background:#123b67;color:#fff;cursor:pointer">新規ユーザー登録</button>
+      <button type="button" id="tabLogin" onclick="switchAuthMode('login')" style="padding:8px;font-weight:800;border:none;background:transparent;color:var(--muted);cursor:pointer">ログイン</button>
     </div>
     <p class="feed-meta" id="authNotice">お気に入り保存・コメント・ゲーム投稿にはアカウント登録（無料）が必要です。</p>
     <div class="form-group" id="regNameGroup"><label>ユーザー名（必須）</label><input id="regName" maxlength="30" placeholder="表示名"></div>
     <div class="form-group"><label>メールアドレス（必須）</label><input id="regMail" required type="email" placeholder="you@example.com" autocomplete="email"></div>
     <div class="form-group"><label>パスワード（必須）</label><input id="regPass" required type="password" minlength="6" placeholder="6文字以上" autocomplete="current-password"></div>
     <button class="btn btn-dark" type="submit" id="authSubmit">登録して進む</button>
-    <div style="border-top:1.5px solid #ddd;padding-top:12px;text-align:center" id="devSwitchBox">
+    <div style="border-top:1px solid var(--line);padding-top:12px;text-align:center" id="devSwitchBox">
       <div class="feed-meta" style="margin-bottom:6px">自作のブラウザゲームを掲載したい方</div>
       <button type="button" class="btn" style="width:100%" onclick="openAuth('developer')">開発者の方はこちら（掲載者登録・投稿画面へ）</button>
     </div>
@@ -445,8 +487,8 @@ function openAuth(intent){
 }
 function switchAuthMode(mode){
   authMode=mode;const reg=mode==="register";
-  $("tabRegister").style.background=reg?"#111":"#fff";$("tabRegister").style.color=reg?"#fff":"#111";
-  $("tabLogin").style.background=reg?"#fff":"#111";$("tabLogin").style.color=reg?"#111":"#fff";
+  $("tabRegister").style.background=reg?"#123b67":"transparent";$("tabRegister").style.color=reg?"#fff":"#91a6c2";
+  $("tabLogin").style.background=reg?"transparent":"#123b67";$("tabLogin").style.color=reg?"#91a6c2":"#fff";
   $("regNameGroup").style.display=reg?"":"none";
   $("regName").required=reg;
   $("authSubmit").textContent=reg?(authIntent==="developer"?"掲載者登録してゲーム投稿へ進む":"登録して進む"):"ログインする";
@@ -537,7 +579,7 @@ function cardHtml(g){
   '<div><div class="thumb-main">'+esc(g.thumb_text||g.title)+'</div><div class="thumb-sub">'+esc(g.genre)+"</div></div></div>"+
   '<div class="game-body"><div class="game-genre">['+esc(g.genre)+']</div><h3 class="game-title">'+esc(g.title)+"</h3>"+
   '<div class="game-footer"><span class="author-link" onclick="event.stopPropagation();showProfile(\''+g.owner+'\',\''+encodeURIComponent(g.author_name)+'\')">'+esc(g.author_name)+"</span><span>"+g.plays+"回プレイ</span></div>"+
-  '<button class="btn" style="margin-top:8px;padding:5px 12px;'+(favs.has(g.id)?"background:#ffd60a;":"")+'" onclick="event.stopPropagation();toggleFav(\''+g.id+'\')">'+(favs.has(g.id)?"★ お気に入り済み":"☆ お気に入り")+"</button></div></article>";
+  '<button class="btn" style="margin-top:8px;padding:5px 12px;'+(favs.has(g.id)?"background:#ffd60a;color:#111;border-color:#ffd60a;":"")+'" onclick="event.stopPropagation();toggleFav(\''+g.id+'\')">'+(favs.has(g.id)?"★ お気に入り済み":"☆ お気に入り")+"</button></div></article>";
 }
 function renderPickup(){
   const wrap=$("pickupWrap");
@@ -612,7 +654,7 @@ async function playGame(id){
 }
 function updateFavBtn(){
   $("playFavBtn").textContent=favs.has(selectedId)?"★ お気に入り済み":"☆ お気に入り";
-  $("playFavBtn").style.background=favs.has(selectedId)?"#ffd60a":"#fff";
+  $("playFavBtn").style.background=favs.has(selectedId)?"#ffd60a":"";$("playFavBtn").style.color=favs.has(selectedId)?"#111":"";
 }
 $("playFavBtn").onclick=()=>toggleFav(selectedId);
 $("playReportBtn").onclick=async()=>{
@@ -798,7 +840,7 @@ async function showProfile(ownerId,encodedName){
   profNameNow=name;
   const mine=sessionUser&&sessionUser.id===ownerId;
   $("profAvatar").textContent=name.slice(0,1);
-  $("profAvatar").style.background=prof&&prof.is_creator?"#0a2450":"#111";
+  $("profAvatar").style.background=prof&&prof.is_creator?"linear-gradient(135deg,#2879ed,#36b9ed)":"#11233a";
   $("profName").textContent=name;
   $("profRole").textContent=prof&&prof.is_creator?"開発者":"ユーザー";
   $("profId").textContent="@"+(name.replace(/[^a-zA-Z0-9_]/g,"").toLowerCase()||"user");
@@ -826,11 +868,11 @@ async function showProfile(ownerId,encodedName){
     ).join(""):"<li>まだコメントはありません</li>";
   }
   const btn=$("profFollow");
-  if(mine){btn.textContent="プロフィールを編集";btn.style.background="#efefef";btn.style.color="#111";btn.style.borderColor="#efefef"}
+  if(mine){btn.textContent="プロフィールを編集";btn.style.background="";btn.style.color="";btn.style.borderColor=""}
   else{
     const on=following.has(name);
     btn.textContent=on?"フォロー中":"フォローする";
-    btn.style.background=on?"#111":"#fff";btn.style.color=on?"#fff":"#111";btn.style.borderColor="#111";
+    btn.style.background=on?"#123b67":"";btn.style.color=on?"#fff":"";btn.style.borderColor=on?"#2b85d8":"";
   }
   ["home","mypage","publisher","profile"].forEach(v=>$("view-"+v).style.display=v==="profile"?"":"none");
   window.scrollTo({top:0});
@@ -855,8 +897,8 @@ function profTab(tab){
   $("profListWrap").style.display=tab==="list"?"":"none";
   $("profCommentsWrap").style.display=tab==="comments"?"":"none";
   [["profTabGrid","grid"],["profTabList","list"],["profTabComments","comments"]].forEach(([id,t])=>{
-    $(id).style.borderBottom=t===tab?"2.5px solid #111":"none";
-    $(id).style.color=t===tab?"#111":"#888";
+    $(id).style.borderBottom=t===tab?"2.5px solid #55d6ff":"none";
+    $(id).style.color=t===tab?"#fff":"#91a6c2";
   });
 }
 function shareProfile(){
