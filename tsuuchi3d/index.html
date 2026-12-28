@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>通知貯蓄ゲーム 3D | とかちゃん.com</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#0a2450;color:#fff;overflow:hidden;height:100dvh}#c{position:fixed;inset:0}canvas{display:block}
+.hud{position:fixed;left:0;right:0;top:0;padding:52px 14px 14px;text-align:center;pointer-events:none;z-index:5}h1{font-size:22px;text-shadow:0 2px 8px #000}.sub{font-size:13px;opacity:.9;margin-top:4px;text-shadow:0 1px 4px #000}
+#score{position:fixed;top:132px;left:0;right:0;text-align:center;font-size:30px;font-weight:900;text-shadow:0 2px 10px #000;z-index:5;pointer-events:none}
+.bar{position:fixed;bottom:0;left:0;right:0;padding:16px;display:flex;gap:12px;justify-content:center;z-index:6}button{font:inherit;font-weight:900;border:3px solid #fff;border-radius:16px;padding:16px 22px;font-size:18px;background:#fff;color:#0a2450;box-shadow:0 5px 0 rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation}button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.45)}.red{background:#e63946;color:#fff}.blue{background:#2a7fff;color:#fff}
+#result{position:fixed;inset:0;background:rgba(4,10,28,.82);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}#result .card{background:#fff;color:#0a2450;border-radius:22px;padding:26px;max-width:360px;width:100%;text-align:center;border:4px solid #0a2450;box-shadow:8px 8px 0 rgba(0,0,0,.4)}#result h2{font-size:26px;margin-bottom:10px}#result p{margin:8px 0;line-height:1.6}#result button{margin:6px 4px 0}
+#msg{position:fixed;bottom:104px;left:0;right:0;text-align:center;font-weight:900;font-size:17px;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;padding:0 16px}
+a.back{position:fixed;top:12px;left:12px;z-index:7;color:#fff;background:rgba(0,0,0,.35);padding:8px 12px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700}</style></head><body>
+<a class="back" href="../3d/">3D作品一覧</a><div id="c"></div><div class="hud"><h1>通知貯蓄ゲーム 3D</h1><div class="sub">通知を開かず「貯める」。広告は「削除」。開いたら終わり。</div></div><div id="score">0件</div><div id="msg">スタートを押して</div>
+<div class="bar"><button id="startBtn">スタート</button><button id="saveBtn" class="blue" style="display:none">貯める</button><button id="delBtn" class="red" style="display:none">削除</button></div><div id="result"><div class="card"><h2 id="rt"></h2><p id="rp"></p><button onclick="location.reload()">もう一回</button><button class="blue" id="copyBtn">結果をコピー</button></div></div>
+<script>
+let copyText="";document.getElementById("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(copyText);document.getElementById("copyBtn").textContent="コピーした";}catch(e){prompt("コピーしてね",copyText);}};
+function showResult(t,p,copy){document.getElementById("rt").textContent=t;document.getElementById("rp").innerHTML=p;copyText=copy;document.getElementById("result").style.display="flex";}
+function baseScene(bg){const scene=new THREE.Scene();scene.background=new THREE.Color(bg);scene.fog=new THREE.Fog(bg,14,34);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,100);camera.position.set(0,3.4,10);camera.lookAt(0,1.2,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.getElementById("c").appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.65));const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(5,10,6);scene.add(dl);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x122c5e}));ground.rotation.x=-Math.PI/2;ground.position.y=-2.2;scene.add(ground);
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+return{scene,camera,renderer};}
+function textPlane(lines,w,h,bg,fg){const cv=document.createElement("canvas");cv.width=512;cv.height=Math.round(512*h/w);const x=cv.getContext("2d");
+x.fillStyle=bg;x.beginPath();x.roundRect(4,4,504,cv.height-8,36);x.fill();x.strokeStyle="rgba(255,255,255,.85)";x.lineWidth=5;x.stroke();
+x.fillStyle=fg;x.textAlign="center";lines.forEach((l,i)=>{x.font=(i?"700 40px":"900 52px")+" sans-serif";x.fillText(l,256,cv.height/2+(i-(lines.length-1)/2)*58+18);});
+const tex=new THREE.CanvasTexture(cv);return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true}));}
+</script><script>
+const{scene,camera,renderer}=baseScene(0x050914);
+// phone
+const phone=new THREE.Group();
+const bodyM=new THREE.Mesh(new THREE.BoxGeometry(3.1,6,0.32),new THREE.MeshStandardMaterial({color:0x1a1d26,roughness:.35,metalness:.5}));
+phone.add(bodyM);
+const screen=new THREE.Mesh(new THREE.PlaneGeometry(2.8,5.6),new THREE.MeshBasicMaterial({color:0x101a33}));screen.position.z=.18;phone.add(screen);
+phone.position.y=.7;phone.rotation.x=-.08;scene.add(phone);
+// storage box
+const box=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.1,1.6),new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.8}));
+box.position.set(0,-2.0,1.2);scene.add(box);
+const lid=new THREE.Mesh(new THREE.BoxGeometry(2.5,.16,1.7),new THREE.MeshStandardMaterial({color:0xa8743a}));
+lid.position.set(0,-1.4,1.2);scene.add(lid);
+const stars=[];for(let i=0;i<160;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.035,6,6),new THREE.MeshBasicMaterial({color:0xffffff}));s.position.set((Math.random()-.5)*30,Math.random()*12-2,-8-Math.random()*10);scene.add(s);stars.push(s);}
+const normal=[["友達","今ひま？"],["家族","帰りに牛乳買ってきて"],["天気アプリ","明日は雨です"],["メルカリ","いいねが付きました"],["X","新しいフォロワー"],["友達","写真送ったよ"],["家族","ごはんできたよ"],["天気アプリ","洗濯日和です"]];
+const horror=[["不明","見てるよ"],["不明","うしろ、見ないでね"],["不明","まだ起きてるんだ"],["不明","件数、数えてるよ"],["不明","開いて"]];
+const ads=[["広告","今だけ半額！"],["迷惑通知","当選しました"],["広告","無料登録はこちら"]];
+let playing=false,score=0,cur=null,curType="normal",deadline=0,limit=0,anim=null,startT=0;
+const $=id=>document.getElementById(id);
+function spawn(){
+ if(cur){scene.remove(cur);cur=null;}
+ const r=Math.random();
+ let item;
+ if(score>=7&&r<.18){curType="ad";item=ads[Math.floor(Math.random()*ads.length)];}
+ else if(score>=4&&r<.45){curType="horror";item=horror[Math.floor(Math.random()*horror.length)];}
+ else{curType="normal";item=normal[Math.floor(Math.random()*normal.length)];}
+ const bg=curType==="horror"?"#1a0505":curType==="ad"?"#3a2c05":"#16264d";
+ const fg=curType==="horror"?"#ff5b5b":"#ffffff";
+ cur=textPlane([item[0],item[1]],2.9,1.3,bg,fg);
+ cur.position.set((Math.random()-.5)*1.2,2.6,2.2);cur.rotation.y=(Math.random()-.5)*.35;
+ cur.userData.item=item;scene.add(cur);
+ limit=Math.max(1.6,4.2-score*.14);deadline=performance.now()+limit*1000;
+ $("msg").textContent=curType==="ad"?"広告だ。削除して":item[0]+"から通知";
+}
+function end(reason){
+ playing=false;$("saveBtn").style.display="none";$("delBtn").style.display="none";
+ const title=score>=25?"すでに後ろに立たれている人":score>=18?"鋼の既読スルー職人":score>=12?"既読スルーの達人":score>=6?"スマホ依存症予備軍":"通知に弱い人";
+ const sec=((performance.now()-startT)/1000).toFixed(1);
+ showResult(score+"件 貯めた",reason+"<br>称号："+title+"<br>我慢タイム："+sec+"秒",
+  "通知貯蓄ゲーム3Dで"+score+"件貯めた。称号は「"+title+"」 https://st-0701.github.io/ST-GAMES-OFFICIAL/tsuuchi3d/");
+}
+function act(kind){
+ if(!playing||!cur)return;
+ if(kind==="save"&&curType==="ad"){end("広告まで貯めてしまった。");return;}
+ if(kind==="del"&&curType!=="ad"){end("大事な通知を消してしまった。");return;}
+ score++;$("score").textContent=score+"件";
+ anim={mesh:cur,t:0,from:cur.position.clone()};cur=null;
+ if(score===18)$("msg").textContent="時計が4:44になった";
+ setTimeout(()=>{if(playing)spawn();},Math.max(220,650-score*22));
+}
+$("startBtn").onclick=()=>{$("startBtn").style.display="none";$("saveBtn").style.display="";$("delBtn").style.display="";playing=true;score=0;startT=performance.now();spawn();};
+$("saveBtn").onclick=()=>act("save");$("delBtn").onclick=()=>act("del");
+let t0=performance.now();
+(function loop(now){requestAnimationFrame(loop);const t=(now-t0)/1000;
+ phone.rotation.y=Math.sin(t*.6)*.14;phone.position.y=.7+Math.sin(t*1.4)*.07;
+ if(score>=8)scene.background.setHex(0x160409);
+ if(cur){cur.position.y=2.6+Math.sin(t*3)*.08;const left=(deadline-now)/1000;
+  if(left<1.2)cur.position.x+=Math.sin(now*.09)*.012;
+  if(playing&&left<=0){end("「"+cur.userData.item[1]+"」が勝手に開いた。");}}
+ if(anim){anim.t+=.06;const k=Math.min(1,anim.t);anim.mesh.position.lerpVectors(anim.from,new THREE.Vector3(0,-1.5,1.2),k);
+  anim.mesh.scale.setScalar(1-k*.75);anim.mesh.rotation.x+=.25;if(k>=1){scene.remove(anim.mesh);anim=null;lid.position.y=-1.25;setTimeout(()=>lid.position.y=-1.4,140);}}
+ camera.position.x=Math.sin(t*.35)*.5;camera.lookAt(0,.8,0);
+ renderer.render(scene,camera);})(t0);
+</script></body></html>

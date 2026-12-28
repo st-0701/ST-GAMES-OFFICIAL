@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>解約拒否拒否ゲーム 3D | とかちゃん.com</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#0a2450;color:#fff;overflow:hidden;height:100dvh}#c{position:fixed;inset:0}canvas{display:block}
+.hud{position:fixed;left:0;right:0;top:0;padding:52px 14px 14px;text-align:center;pointer-events:none;z-index:5}h1{font-size:22px;text-shadow:0 2px 8px #000}.sub{font-size:13px;opacity:.9;margin-top:4px;text-shadow:0 1px 4px #000}
+#score{position:fixed;top:132px;left:0;right:0;text-align:center;font-size:30px;font-weight:900;text-shadow:0 2px 10px #000;z-index:5;pointer-events:none}
+.bar{position:fixed;bottom:0;left:0;right:0;padding:16px;display:flex;gap:12px;justify-content:center;z-index:6}button{font:inherit;font-weight:900;border:3px solid #fff;border-radius:16px;padding:16px 22px;font-size:18px;background:#fff;color:#0a2450;box-shadow:0 5px 0 rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation}button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.45)}.red{background:#e63946;color:#fff}.blue{background:#2a7fff;color:#fff}
+#result{position:fixed;inset:0;background:rgba(4,10,28,.82);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}#result .card{background:#fff;color:#0a2450;border-radius:22px;padding:26px;max-width:360px;width:100%;text-align:center;border:4px solid #0a2450;box-shadow:8px 8px 0 rgba(0,0,0,.4)}#result h2{font-size:26px;margin-bottom:10px}#result p{margin:8px 0;line-height:1.6}#result button{margin:6px 4px 0}
+#msg{position:fixed;bottom:104px;left:0;right:0;text-align:center;font-weight:900;font-size:17px;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;padding:0 16px}
+a.back{position:fixed;top:12px;left:12px;z-index:7;color:#fff;background:rgba(0,0,0,.35);padding:8px 12px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700}</style></head><body>
+<a class="back" href="../3d/">3D作品一覧</a><div id="c"></div><div class="hud"><h1>解約拒否拒否ゲーム 3D</h1><div class="sub">「解約しますか？」に「はい」を押し続けろ。ボタンは逃げる。</div></div><div id="score">0回</div><div id="msg">スタートを押して</div>
+<div class="bar" id="btnBar"><button id="startBtn">スタート</button></div><div id="result"><div class="card"><h2 id="rt"></h2><p id="rp"></p><button onclick="location.reload()">もう一回</button><button class="blue" id="copyBtn">結果をコピー</button></div></div>
+<script>
+let copyText="";document.getElementById("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(copyText);document.getElementById("copyBtn").textContent="コピーした";}catch(e){prompt("コピーしてね",copyText);}};
+function showResult(t,p,copy){document.getElementById("rt").textContent=t;document.getElementById("rp").innerHTML=p;copyText=copy;document.getElementById("result").style.display="flex";}
+function baseScene(bg){const scene=new THREE.Scene();scene.background=new THREE.Color(bg);scene.fog=new THREE.Fog(bg,14,34);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,100);camera.position.set(0,3.4,10);camera.lookAt(0,1.2,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.getElementById("c").appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.65));const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(5,10,6);scene.add(dl);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x122c5e}));ground.rotation.x=-Math.PI/2;ground.position.y=-2.2;scene.add(ground);
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+return{scene,camera,renderer};}
+function textPlane(lines,w,h,bg,fg){const cv=document.createElement("canvas");cv.width=512;cv.height=Math.round(512*h/w);const x=cv.getContext("2d");
+x.fillStyle=bg;x.beginPath();x.roundRect(4,4,504,cv.height-8,36);x.fill();x.strokeStyle="rgba(255,255,255,.85)";x.lineWidth=5;x.stroke();
+x.fillStyle=fg;x.textAlign="center";lines.forEach((l,i)=>{x.font=(i?"700 40px":"900 52px")+" sans-serif";x.fillText(l,256,cv.height/2+(i-(lines.length-1)/2)*58+18);});
+const tex=new THREE.CanvasTexture(cv);return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true}));}
+</script><script>
+const{scene,camera,renderer}=baseScene(0x14060a);
+// gate / door
+const frame=new THREE.Group();
+const doorMat=new THREE.MeshStandardMaterial({color:0x5a2333,roughness:.6});
+const doorL=new THREE.Mesh(new THREE.BoxGeometry(1.9,5.4,.3),doorMat);doorL.position.set(-.98,.5,0);frame.add(doorL);
+const doorR=new THREE.Mesh(new THREE.BoxGeometry(1.9,5.4,.3),doorMat);doorR.position.set(.98,.5,0);frame.add(doorR);
+const topBar=new THREE.Mesh(new THREE.BoxGeometry(4.6,.6,.5),new THREE.MeshStandardMaterial({color:0xffd23f}));topBar.position.set(0,3.5,0);frame.add(topBar);
+[-2.15,2.15].forEach(x=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.5,6,.5),new THREE.MeshStandardMaterial({color:0x333a4a}));p.position.set(x,.5,0);frame.add(p);});
+const sign=textPlane(["解約しますか？"],3.6,1.1,"#20060d","#ffffff");sign.position.set(0,2.1,.35);frame.add(sign);
+scene.add(frame);
+const embers=[];for(let i=0;i<70;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),new THREE.MeshBasicMaterial({color:0xff7a3c}));s.position.set((Math.random()-.5)*14,Math.random()*8-2,-2-Math.random()*6);scene.add(s);embers.push(s);}
+let count=0,playing=false,shake=0;
+const $=id=>document.getElementById(id);
+const phrases=["本当に解約しますか？","まだ特典が残っています","今なら半額です","友達も使っています","解約すると損です","もう一度考えませんか","最後のチャンスです","本当の本当に？"];
+function makeButtons(){
+ const bar=$("btnBar");bar.innerHTML="";
+ const yes=document.createElement("button");yes.textContent="はい";yes.className="red";
+ const no=document.createElement("button");no.textContent="いいえ";
+ const swap=Math.random()<.5;
+ const shrink=Math.max(.55,1-count*.012);
+ yes.style.transform="scale("+shrink+")";
+ if(swap){bar.append(no,yes);}else{bar.append(yes,no);}
+ yes.onclick=()=>{
+  count++;$("score").textContent=count+"回";shake=1;
+  $("msg").textContent=phrases[Math.min(phrases.length-1,Math.floor(count/6))]+"（"+count+"回目）";
+  makeButtons();
+ };
+ no.onclick=()=>{
+  playing=false;
+  const title=count>=100?"解約の鬼":count>=50?"鋼の意志":count>=25?"かなり粘った":count>=10?"普通の人":"すぐ諦めた人";
+  showResult(count+"回 耐えた","称号："+title,"解約拒否拒否3Dで"+count+"回耐えた。称号は「"+title+"」 https://st-0701.github.io/ST-GAMES-OFFICIAL/kaiyaku3d/");
+ };
+}
+$("startBtn").onclick=()=>{playing=true;count=0;$("msg").textContent="解約しますか？";makeButtons();};
+let t0=performance.now();
+(function loop(now){requestAnimationFrame(loop);const t=(now-t0)/1000;
+ if(shake>0){frame.position.x=Math.sin(now*.12)*.09*shake;shake*=.88;}else frame.position.x=0;
+ const open=Math.min(.85,count*.012);
+ doorL.position.x=-.98-open;doorR.position.x=.98+open;
+ doorL.rotation.y=open*.7;doorR.rotation.y=-open*.7;
+ embers.forEach((s,i)=>{s.position.y+=.008+Math.sin(t+i)*.003;if(s.position.y>6)s.position.y=-2;});
+ camera.position.x=Math.sin(t*.3)*.5;camera.lookAt(0,.7,0);
+ renderer.render(scene,camera);})(t0);
+</script></body></html>
