@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>とかちゃん.com ゲーム広場</title>
+<meta name="description" content="ウェブゲームを誰でも投稿して宣伝できる広場。登録無料。">
+<style>
+:root{--bg:#f4f4f2;--surface:#fff;--ink:#111;--sub:#555;--shadow:4px 4px 0 #111;--shadow-sm:2px 2px 0 #111;--radius:6px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}
+.container{max-width:1120px;margin:auto;padding:0 16px}
+.box{background:var(--surface);border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow)}
+.section-title{font-size:16px;font-weight:800;border-left:5px solid #e63946;padding-left:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.section-title .sub{font-size:11px;color:var(--sub)}
+header{background:var(--ink);color:#fff;position:sticky;top:0;z-index:100}
+.header-inner{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
+.logo{display:flex;align-items:baseline;gap:8px;font-weight:900;white-space:nowrap;cursor:pointer}
+.logo-main{font-size:20px}.logo-sub{font-size:11px;border:1px solid #777;padding:1px 6px;border-radius:3px;color:#ddd}
+.header-actions{display:flex;gap:8px;flex:1;justify-content:flex-end}
+.search-box{display:flex;max-width:280px;width:100%}
+.search-box input{width:100%;background:#222;border:1.5px solid #666;border-right:none;border-radius:var(--radius) 0 0 var(--radius);padding:7px 10px;color:#fff;outline:none;min-width:0}
+.search-box button{background:#333;border:1.5px solid #666;border-radius:0 var(--radius) var(--radius) 0;padding:0 12px;font-weight:700;color:#fff;cursor:pointer}
+.post-btn{background:#ffd60a;color:var(--ink);border:2px solid #fff;border-radius:var(--radius);padding:7px 14px;font-weight:800;cursor:pointer;white-space:nowrap}
+.category-bar{background:#fff;border-bottom:2px solid var(--ink)}
+.category-list{display:flex;overflow-x:auto;list-style:none;scrollbar-width:none}
+.category-list::-webkit-scrollbar{display:none}
+.category-list button{background:none;border:none;border-right:1px solid #ddd;padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.category-list button.active{background:#0a2450;color:#fff}
+.ticker-wrap{background:#eaeae6;border-bottom:2px solid var(--ink);overflow:hidden;height:32px;display:flex;align-items:center}
+.ticker-label{background:#e63946;color:#fff;font-size:11px;font-weight:800;padding:0 12px;height:100%;display:flex;align-items:center;white-space:nowrap;z-index:2}
+.ticker-track{display:flex;white-space:nowrap;animation:marquee 28s linear infinite}
+.ticker-item{font-size:12px;font-weight:600;padding-right:48px}
+@keyframes marquee{to{transform:translateX(-50%)}}
+.setup-banner{display:none;background:#ffd60a;border-bottom:2px solid var(--ink);padding:12px 16px;font-weight:800;text-align:center}
+main{padding:20px 0 40px;display:flex;flex-direction:column;gap:24px}
+.hero-grid{display:grid;grid-template-columns:1.45fr 1fr;gap:20px}
+.pickup-card,.ranking-panel{overflow:hidden;display:flex;flex-direction:column}
+.pickup-header,.ranking-header{background:var(--ink);color:#fff;padding:7px 14px;font-size:11px;font-weight:800;letter-spacing:.08em;display:flex;justify-content:space-between}
+.pickup-body{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;padding:16px;align-items:center;flex:1}
+.pickup-visual{border:2px solid var(--ink);border-radius:var(--radius);aspect-ratio:16/10;background:#141414;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center}
+.pickup-thumb{font-size:34px;font-weight:900;line-height:1.2;word-break:break-all}
+.pickup-info{display:flex;flex-direction:column;gap:10px}
+.badge{font-size:10px;font-weight:800;padding:2px 6px;border:1.5px solid var(--ink);border-radius:3px;background:#fff}
+.badge-invert{background:#e63946;color:#fff;border-color:#e63946}
+.pickup-title{font-size:23px;font-weight:900;line-height:1.25}
+.pickup-desc{font-size:12.5px;color:var(--sub)}
+.pickup-meta{font-size:11px;font-weight:700;border-top:1px dashed #bbb;padding-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;font-weight:800;border:2px solid var(--ink);border-radius:var(--radius);padding:9px 18px;cursor:pointer;background:#fff;box-shadow:var(--shadow-sm)}
+.btn:active{transform:translate(2px,2px);box-shadow:none}
+.btn:disabled{opacity:.55;cursor:default}
+.btn-dark{background:var(--ink);color:#fff}
+.ranking-list{list-style:none;display:flex;flex-direction:column;flex:1}
+.ranking-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1.5px solid var(--ink);cursor:pointer}
+.ranking-item:last-child{border-bottom:none}.ranking-item:hover{background:#f0f0ec}
+.rank-num{width:26px;height:26px;border:2px solid var(--ink);border-radius:4px;display:grid;place-items:center;font-weight:900;font-size:12px;flex:none}
+.ranking-item:nth-child(1) .rank-num{background:#ffd60a;color:#111}
+.ranking-item:nth-child(2) .rank-num{background:#c0c8d4;color:#111}
+.ranking-item:nth-child(3) .rank-num{background:#e0a458;color:#111}
+.rank-info{flex:1;min-width:0}.rank-title{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-sub{font-size:11px;color:var(--sub)}.rank-plays{font-size:11px;font-weight:800;white-space:nowrap}
+.stats-strip{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.stat-cell{padding:12px 16px;border-right:2px solid var(--ink);text-align:center}
+.stat-cell:last-child{border-right:none}
+.stat-label{font-size:11px;font-weight:700;color:var(--sub)}
+.stat-value{font-size:23px;font-weight:900}
+.games-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.game-card{display:flex;flex-direction:column;overflow:hidden;cursor:pointer;transition:transform .1s,box-shadow .1s}
+.game-card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.game-thumb{aspect-ratio:16/10;border-bottom:2px solid var(--ink);background:#1a1a1a;color:#fff;position:relative;display:grid;place-items:center;padding:12px;text-align:center}
+.thumb-badge{position:absolute;top:8px;left:8px;font-size:10px;font-weight:900;padding:2px 6px;border:1.5px solid var(--ink);border-radius:3px;background:#ffd60a;color:var(--ink)}
+.thumb-badge.hot{background:#e63946;color:#fff;border-color:#fff}
+.thumb-main{font-size:17px;font-weight:900;margin-bottom:4px;word-break:break-all}
+.thumb-sub{font-size:9px;color:#ddd;letter-spacing:.12em}
+.game-body{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.game-genre{font-size:10px;font-weight:800;color:var(--sub)}
+.game-title{font-size:14px;font-weight:900;line-height:1.3}
+.game-footer{margin-top:auto;padding-top:8px;border-top:1px solid #e0e0e0;display:flex;justify-content:space-between;font-size:11px;color:var(--sub);font-weight:700}
+.author-link{cursor:pointer;text-decoration:underline}
+.meta-grid{display:grid;grid-template-columns:1fr 1.6fr;gap:20px}
+.tag-cloud{padding:14px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.tag-btn{font-size:12px;font-weight:700;padding:5px 10px;border:1.5px solid var(--ink);border-radius:var(--radius);background:#fff;cursor:pointer}
+.tag-btn:hover,.tag-btn.active{background:#0a2450;color:#fff;border-color:#0a2450}
+.activity-split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.feed-box{padding:12px 14px}
+.feed-title{font-size:13px;font-weight:900;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:8px}
+.feed-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.feed-list li{font-size:12px;border-bottom:1px dashed #ccc;padding-bottom:6px}
+.feed-list li:last-child{border-bottom:none}
+.feed-meta{font-size:10.5px;color:var(--sub);font-weight:700}
+.cta-banner{background:#0a2450;color:#fff;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.cta-banner h2{font-size:20px;font-weight:900;margin-bottom:4px}
+.cta-banner p{font-size:13px;color:#ccc}
+.cta-btn{background:#fff;color:var(--ink);border:2px solid #fff;border-radius:var(--radius);padding:12px 22px;font-weight:900;cursor:pointer;white-space:nowrap}
+footer{background:#fff;border-top:2px solid var(--ink);padding:24px 0;font-size:12px}
+.footer-inner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center}
+.footer-links{display:flex;gap:16px;list-style:none;font-weight:700;flex-wrap:wrap}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:200}
+.modal-backdrop.open{display:flex}
+.modal-window{width:100%;max-width:520px;background:#fff;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:6px 6px 0 #000;overflow:hidden;max-height:90vh;overflow-y:auto}
+.modal-head{background:var(--ink);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.modal-close{background:none;border:1px solid #777;color:#fff;padding:2px 8px;border-radius:3px;cursor:pointer}
+.modal-body{padding:16px;display:flex;flex-direction:column;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:12px;font-weight:800}
+.form-group input,.form-group select,.form-group textarea{border:2px solid var(--ink);border-radius:var(--radius);padding:8px 10px;background:#fff;width:100%}
+.empty-state{grid-column:1/-1;text-align:center;padding:32px;background:#fff;border:2px dashed var(--ink);border-radius:var(--radius);font-weight:700;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#111;color:#fff;font-weight:800;padding:12px 20px;border-radius:var(--radius);border:2px solid #fff;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;z-index:300;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.games-grid{grid-template-columns:repeat(2,1fr)}.meta-grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+.logo-sub{display:none}.search-box{display:none}.header-inner{flex-wrap:wrap}.logo-main{font-size:17px}.post-btn{padding:6px 10px;font-size:12px}.header-actions{flex:none;margin-left:auto}.pickup-body{grid-template-columns:1fr}
+.stats-strip{grid-template-columns:repeat(2,1fr)}
+.stat-cell:nth-child(2){border-right:none}
+.stat-cell:nth-child(1),.stat-cell:nth-child(2){border-bottom:2px solid var(--ink)}
+.activity-split{grid-template-columns:1fr}
+.cta-banner{flex-direction:column;align-items:flex-start}.cta-btn{width:100%}
+.games-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+}
+</style></head>
+<body>
+<header><div class="container header-inner">
+  <div class="logo" id="logo"><span class="logo-main">とかちゃん.com</span><span class="logo-sub">ゲーム広場</span></div>
+  <div class="header-actions">
+    <form class="search-box" id="searchForm"><input id="searchInput" type="search" placeholder="ゲームを検索"><button type="submit">検索</button></form>
+    <button class="post-btn" style="background:#fff" id="registerBtn" onclick="openRegister()">ユーザー登録</button>
+    <button class="post-btn" id="openPost1">ゲームを投稿する</button>
+  </div>
+</div></header>
+<nav class="category-bar"><div class="container"><ul class="category-list" id="categoryList"></ul></div></nav>
+<div class="ticker-wrap"><div class="ticker-label">お知らせ</div><div class="ticker-track" id="ticker"></div></div>
+<div class="setup-banner" id="setupBanner">準備中: 管理者の設定待ちです。掲載と登録はもう少し待ってください。</div>
+
+<main class="container" id="view-home">
+  <section class="hero-grid">
+    <article class="box pickup-card">
+      <div class="pickup-header"><span>ピックアップ</span><span>FEATURED</span></div>
+      <div id="pickupWrap"></div>
+    </article>
+    <aside class="box ranking-panel">
+      <div class="ranking-header"><span>人気ランキング TOP 5</span><span>PLAY COUNT</span></div>
+      <ol class="ranking-list" id="rankingList"></ol>
+    </aside>
+  </section>
+
+  <section class="stats-strip">
+    <div class="stat-cell"><div class="stat-label">掲載ゲーム数</div><div class="stat-value"><span id="statGames">0</span>本</div></div>
+    <div class="stat-cell"><div class="stat-label">合計プレイ回数</div><div class="stat-value"><span id="statPlays">0</span>回</div></div>
+    <div class="stat-cell"><div class="stat-label">投稿者数</div><div class="stat-value"><span id="statCreators">0</span>人</div></div>
+    <div class="stat-cell"><div class="stat-label">コメント数</div><div class="stat-value"><span id="statComments">0</span>件</div></div>
+  </section>
+
+  <section>
+    <h2 class="section-title"><span id="gridHeading">人気の新着ゲーム</span><span class="sub" id="gridCount"></span></h2>
+    <div class="games-grid" id="gamesGrid"></div>
+  </section>
+
+  <section class="meta-grid">
+    <div>
+      <h2 class="section-title"><span>ジャンル・タグ一覧</span><span class="sub">TAGS</span></h2>
+      <div class="box tag-cloud" id="tagCloud"></div>
+    </div>
+    <div class="activity-split">
+      <div class="box feed-box"><div class="feed-title">最近のコメント</div>
+        <ul class="feed-list" id="recentComments"><li>読み込み中</li></ul></div>
+      <div class="box feed-box"><div class="feed-title">最近投稿されたゲーム</div>
+        <ul class="feed-list" id="recentGames"><li>読み込み中</li></ul></div>
+    </div>
+  </section>
+
+  <section class="cta-banner">
+    <div><h2>あなたのゲーム、ここに貼りませんか</h2>
+    <p>URLとタイトルを入力するだけですぐに掲載。個人制作のブラウザゲーム・実験作・一発ネタ歓迎。</p></div>
+    <div style="display:flex;flex-direction:column;gap:10px;align-items:stretch">
+      <button class="cta-btn" id="openPost2">無料でゲームを投稿する</button>
+      <a href="#" onclick="openDeveloper();return false" style="color:#fff;font-weight:700;text-align:center;text-decoration:underline">開発者の方はこちら</a>
+    </div>
+  </section>
+</main>
+
+<main class="container" id="view-mypage" style="display:none">
+  <section class="box" style="padding:20px">
+    <h2 class="section-title"><span>マイページ</span><span class="sub">遊ぶ人向け</span></h2>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <div id="myAvatar" style="width:56px;height:56px;border-radius:50%;background:#0a2450;color:#fff;display:grid;place-items:center;font-size:24px;font-weight:900">?</div>
+      <div><b id="myName" style="font-size:18px"></b><div class="feed-meta" id="myBio"></div></div>
+      <button class="btn" style="margin-left:auto" onclick="editMyProfile()">プロフィール編集</button>
+      <button class="btn" onclick="logout()">ログアウト</button>
+      <button class="btn" onclick="showView('home')">広場に戻る</button>
+    </div>
+  </section>
+  <section class="stats-strip">
+    <div class="stat-cell"><div class="stat-label">遊んだゲーム</div><div class="stat-value"><span id="myPlayed">0</span>本</div></div>
+    <div class="stat-cell"><div class="stat-label">お気に入り</div><div class="stat-value"><span id="myFavs">0</span>本</div></div>
+    <div class="stat-cell"><div class="stat-label">書いたコメント</div><div class="stat-value"><span id="myComments">0</span>件</div></div>
+    <div class="stat-cell"><div class="stat-label">フォロー中</div><div class="stat-value"><span id="myFollowing">0</span>人</div></div>
+  </section>
+  <section>
+    <h2 class="section-title"><span>お気に入り</span><span class="sub">カードの☆で追加</span></h2>
+    <div class="games-grid" id="favGrid"></div>
+  </section>
+  <section class="activity-split">
+    <div class="box feed-box"><div class="feed-title">最近遊んだゲーム</div>
+      <ul class="feed-list" id="historyList"><li>まだ遊んでいません</li></ul></div>
+    <div class="box feed-box"><div class="feed-title">自分のコメント</div>
+      <ul class="feed-list" id="myCommentList"><li>まだコメントはありません</li></ul></div>
+  </section>
+</main>
+
+<main class="container" id="view-publisher" style="display:none">
+  <section class="box" style="padding:20px">
+    <h2 class="section-title"><span>掲載者ページ</span><span class="sub">ゲームを載せる人向け</span></h2>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <div id="pubAvatar" style="width:56px;height:56px;border-radius:50%;background:#e63946;color:#fff;display:grid;place-items:center;font-size:24px;font-weight:900">掲</div>
+      <div><b id="pubName" style="font-size:18px"></b><div class="feed-meta">掲載中のゲームと数字をここで管理します。</div></div>
+      <button class="btn btn-dark" style="margin-left:auto" onclick="openPost()">＋ 新しいゲームを投稿</button>
+      <button class="btn" onclick="showView('home')">広場に戻る</button>
+    </div>
+  </section>
+  <section class="stats-strip">
+    <div class="stat-cell"><div class="stat-label">掲載中</div><div class="stat-value"><span id="pubGames">0</span>本</div></div>
+    <div class="stat-cell"><div class="stat-label">合計プレイ回数</div><div class="stat-value"><span id="pubPlays">0</span>回</div></div>
+    <div class="stat-cell"><div class="stat-label">もらったコメント</div><div class="stat-value"><span id="pubComments">0</span>件</div></div>
+    <div class="stat-cell"><div class="stat-label">ランキング最高位</div><div class="stat-value"><span id="pubRank">-</span>位</div></div>
+  </section>
+  <section>
+    <h2 class="section-title"><span>掲載中のゲーム</span><span class="sub">編集・削除はここから</span></h2>
+    <div class="box" style="overflow:hidden"><ol class="ranking-list" id="pubList"></ol></div>
+  </section>
+  <section class="box feed-box"><div class="feed-title">掲載者へのお知らせ</div>
+    <ul class="feed-list">
+      <li>通報が入った投稿は運営が確認します。問題があれば掲載を取り下げます。</li>
+      <li>遊ばれた回数は、ゲームを起動したときに数えます。</li>
+    </ul></section>
+</main>
+
+<main class="container" id="view-profile" style="display:none;max-width:760px">
+  <section style="background:#fff;border:2px solid #111;border-radius:6px;box-shadow:4px 4px 0 #111;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #e5e5e5">
+      <button class="btn" style="padding:4px 12px" onclick="showView('home')">←</button>
+      <b id="profId" style="font-size:17px"></b>
+      <span class="badge badge-invert" id="profRole"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:18px;padding:18px 16px 6px">
+      <div style="padding:3px;border-radius:50%;background:conic-gradient(#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75);flex:none">
+        <div id="profAvatar" style="width:82px;height:82px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-size:34px;font-weight:900;border:3px solid #fff">?</div>
+      </div>
+      <div style="flex:1;display:grid;grid-template-columns:repeat(3,1fr);text-align:center">
+        <div><b id="profGames" style="font-size:19px;display:block">0</b><span class="feed-meta">投稿</span></div>
+        <div><b id="profFollowers" style="font-size:19px;display:block">0</b><span class="feed-meta">フォロワー</span></div>
+        <div><b id="profFollowing" style="font-size:19px;display:block">0</b><span class="feed-meta">フォロー中</span></div>
+      </div>
+    </div>
+    <div style="padding:8px 16px 14px">
+      <b id="profName" style="font-size:16px"></b>
+      <div class="feed-meta" id="profPlaysLine"></div>
+      <p id="profBio" style="margin-top:4px;line-height:1.65"></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+        <button class="btn btn-dark" id="profFollow" onclick="toggleFollow()">フォローする</button>
+        <button class="btn" onclick="shareProfile()">プロフィールをシェア</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #e5e5e5;text-align:center;font-weight:800">
+      <button id="profTabGrid" onclick="profTab('grid')" style="padding:11px;border:none;background:#fff;border-bottom:2.5px solid #111;cursor:pointer">▦ 投稿</button>
+      <button id="profTabList" onclick="profTab('list')" style="padding:11px;border:none;background:#fff;color:#888;cursor:pointer">☰ 一覧</button>
+      <button id="profTabComments" onclick="profTab('comments')" style="padding:11px;border:none;background:#fff;color:#888;cursor:pointer">コメント</button>
+    </div>
+    <div id="profGridWrap"><div id="profGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#fff"></div></div>
+    <div id="profListWrap" style="display:none;padding:14px"><div class="games-grid" id="profList" style="grid-template-columns:repeat(2,1fr)"></div></div>
+    <div id="profCommentsWrap" style="display:none;padding:14px"><ul class="feed-list" id="profComments"><li>まだコメントはありません</li></ul></div>
+  </section>
+</main>
+
+<footer><div class="container footer-inner">
+  <ul class="footer-links">
+    <li><a href="#" onclick="return info('利用規約','投稿されたゲームの権利は作者に帰属します。違法・有害なリンクの投稿は禁止です。問題のある投稿は運営が削除することがあります。')">利用規約</a></li>
+    <li><a href="#" onclick="return info('投稿について','掲載者登録をして、ゲームのURLとタイトル、ジャンルを入力して投稿できます。')">投稿について</a></li>
+    <li><a href="#" onclick="return info('通報','ゲーム詳細の「通報」ボタンから通報できます。ログインが必要です。')">通報</a></li>
+    <li><a href="https://st-0701.github.io/ST-GAMES-OFFICIAL/">とかちゃん.com</a></li>
+  </ul>
+  <div><a href="#" onclick="openDeveloper();return false" style="font-weight:800;text-decoration:underline">開発者の方はこちら</a>　<a href="#" onclick="openRegister();return false" style="font-weight:700">マイページ</a></div>
+  <div>© とかちゃん.com ゲーム広場</div>
+</div></footer>
+
+<div class="modal-backdrop" id="playModal"><div class="modal-window">
+  <div class="modal-head"><span id="playTitle">ゲーム詳細</span><button class="modal-close" onclick="closeModal('playModal')">閉じる</button></div>
+  <div class="modal-body">
+    <p id="playDesc"></p>
+    <p class="feed-meta">作者: <span id="playAuthor"></span> / ジャンル: <span id="playGenre"></span> / プレイ回数: <span id="playCount"></span>回</p>
+    <a class="btn btn-dark" id="playLink" href="#" target="_blank" rel="noopener noreferrer">ゲームを起動する</a>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="playFavBtn" style="flex:1">☆ お気に入り</button>
+      <button class="btn" id="playReportBtn" style="flex:1">通報</button>
+    </div>
+    <div>
+      <div class="feed-title">コメント</div>
+      <ul class="feed-list" id="gameComments"><li>読み込み中</li></ul>
+    </div>
+    <form id="commentForm" class="form-group"><label>このゲームにコメントを書く</label>
+      <input id="commentInput" maxlength="300" placeholder="コメントを入力（ログイン必須）">
+      <button class="btn" type="submit">送信</button></form>
+  </div>
+</div></div>
+
+<div class="modal-backdrop" id="postModal"><div class="modal-window">
+  <div class="modal-head"><span id="postModalTitle">新規ゲームを投稿する</span><button class="modal-close" onclick="closeModal('postModal')">閉じる</button></div>
+  <form class="modal-body" id="postForm">
+    <div class="form-group"><label>ゲームタイトル（必須）</label><input id="postTitle" required maxlength="60"></div>
+    <div class="form-group"><label>作者名（必須）</label><input id="postAuthor" required maxlength="40"></div>
+    <div class="form-group"><label>ゲームURL（必須）</label><input id="postUrl" required type="url" placeholder="https://"></div>
+    <div class="form-group"><label>メインカテゴリ</label><select id="postGenre">
+      <option>ホラー</option><option>タイミング</option><option>パズル</option><option>アクション</option>
+      <option>クソゲー</option><option>5分で遊べる</option><option>2人で</option><option>眺める</option>
+      <option>投稿型</option><option>3D</option><option>その他</option></select></div>
+    <div class="form-group"><label>サムネイル文字（任意・空ならタイトル）</label><input id="postThumb" maxlength="20"></div>
+    <div class="form-group"><label>サムネイル色</label><select id="postColor">
+      <option value="#0a2450">紺</option><option value="#111111">黒</option><option value="#e63946">赤</option>
+      <option value="#0b6e4f">緑</option><option value="#5b3a8e">紫</option><option value="#b87700">黄土</option>
+      <option value="#1d6fb8">青</option><option value="#a4133c">ピンク</option></select></div>
+    <div class="form-group"><label>ひとこと説明</label><textarea id="postDesc" rows="3" maxlength="500"></textarea></div>
+    <button class="btn btn-dark" type="submit" id="postSubmit">一覧に掲載する</button>
+  </form>
+</div></div>
+
+<div class="modal-backdrop" id="registerModal"><div class="modal-window">
+  <div class="modal-head"><span id="authTitle">ユーザー登録・ログイン</span><button class="modal-close" onclick="closeModal('registerModal')">閉じる</button></div>
+  <form class="modal-body" id="registerForm">
+    <div style="display:grid;grid-template-columns:1fr 1fr;border:2px solid #111;border-radius:6px;overflow:hidden">
+      <button type="button" id="tabRegister" onclick="switchAuthMode('register')" style="padding:8px;font-weight:800;border:none;background:#111;color:#fff;cursor:pointer">新規ユーザー登録</button>
+      <button type="button" id="tabLogin" onclick="switchAuthMode('login')" style="padding:8px;font-weight:800;border:none;background:#fff;cursor:pointer">ログイン</button>
+    </div>
+    <p class="feed-meta" id="authNotice">お気に入り保存・コメント・ゲーム投稿にはアカウント登録（無料）が必要です。</p>
+    <div class="form-group" id="regNameGroup"><label>ユーザー名（必須）</label><input id="regName" maxlength="30" placeholder="表示名"></div>
+    <div class="form-group"><label>メールアドレス（必須）</label><input id="regMail" required type="email" placeholder="you@example.com" autocomplete="email"></div>
+    <div class="form-group"><label>パスワード（必須）</label><input id="regPass" required type="password" minlength="6" placeholder="6文字以上" autocomplete="current-password"></div>
+    <button class="btn btn-dark" type="submit" id="authSubmit">登録して進む</button>
+    <div style="border-top:1.5px solid #ddd;padding-top:12px;text-align:center" id="devSwitchBox">
+      <div class="feed-meta" style="margin-bottom:6px">自作のブラウザゲームを掲載したい方</div>
+      <button type="button" class="btn" style="width:100%" onclick="openAuth('developer')">開発者の方はこちら（掲載者登録・投稿画面へ）</button>
+    </div>
+  </form>
+</div></div>
+
+<div class="modal-backdrop" id="infoModal"><div class="modal-window">
+  <div class="modal-head"><span id="infoTitle">案内</span><button class="modal-close" onclick="closeModal('infoModal')">閉じる</button></div>
+  <div class="modal-body"><p id="infoText"></p></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://mbeixibsorpgujehjgpq.supabase.co";
+const SUPABASE_KEY="sb_publishable_oP6-u9nRNSaORhtZMms5gg_9dApc2RE";
+const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+
+const categories=["すべて","新着","人気","ランキング","ホラー","タイミング","パズル","アクション","クソゲー","5分で遊べる","2人で"];
+const allTags=["ホラー","タイミング","パズル","アクション","クソゲー","5分で遊べる","2人で","眺める","投稿型","3D","その他"];
+let games=[],recentComments=[],commentTotal=0;
+let currentCategory="すべて",currentSearch="",selectedId=null,editingId=null;
+let sessionUser=null,myProfile=null,favs=new Set(),following=new Set();
+let setupReady=true,authIntent="user",authMode="register",pendingAfterAuth=null;
+let profOwnerId=null,profNameNow="";
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let history=store.get("hiroba_history",[]);
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+function badgeOf(g){
+  const days=(Date.now()-new Date(g.created_at).getTime())/86400000;
+  if(g.plays>=10)return "HOT";
+  if(days<7)return "NEW";
+  return "";
+}
+function isSetupError(err){
+  if(!err)return false;
+  const m=String(err.message||err.code||"");
+  return /does not exist|schema cache|relation|PGRST205|42P01/i.test(m);
+}
+function markSetup(){setupReady=false;$("setupBanner").style.display="block"}
+
+/* ---------- 読み込み ---------- */
+async function loadAll(){
+  if(!sb){markSetup();renderAll();return}
+  const {data,error}=await sb.from("hiroba_games").select("*").order("created_at",{ascending:false}).limit(200);
+  if(error){if(isSetupError(error))markSetup();games=[]}
+  else games=data||[];
+  const c=await sb.from("hiroba_comments").select("*,hiroba_games(title)",{count:"exact"})
+    .order("created_at",{ascending:false}).limit(8);
+  if(c.error){if(isSetupError(c.error))markSetup();recentComments=[];commentTotal=0}
+  else{recentComments=c.data||[];commentTotal=c.count??recentComments.length}
+  renderAll();
+}
+async function loadMine(){
+  favs=new Set();following=new Set();
+  if(!sb||!sessionUser)return;
+  const f=await sb.from("hiroba_favorites").select("game_id").eq("user_id",sessionUser.id);
+  if(!f.error)favs=new Set((f.data||[]).map(r=>r.game_id));
+  const fo=await sb.from("hiroba_follows").select("followee_name").eq("follower_id",sessionUser.id);
+  if(!fo.error)following=new Set((fo.data||[]).map(r=>r.followee_name));
+}
+
+/* ---------- 認証 ---------- */
+async function ensureProfile(){
+  if(!sb||!sessionUser){myProfile=null;return}
+  let {data}=await sb.from("profiles").select("*").eq("id",sessionUser.id).maybeSingle();
+  if(!data){
+    const meta=sessionUser.user_metadata||{};
+    const ins=await sb.from("profiles").insert({
+      id:sessionUser.id,
+      name:meta.name||(sessionUser.email||"ユーザー").split("@")[0],
+      is_creator:!!meta.is_creator
+    }).select().single();
+    data=ins.data||null;
+    if(ins.error&&isSetupError(ins.error))markSetup();
+  }
+  myProfile=data;
+}
+function applyUser(){
+  $("registerBtn").textContent=myProfile?myProfile.name+" のマイページ":"ユーザー登録";
+}
+async function refreshAuth(){
+  if(!sb)return;
+  const {data}=await sb.auth.getSession();
+  sessionUser=data.session?data.session.user:null;
+  await ensureProfile();
+  await loadMine();
+  applyUser();
+}
+function openRegister(){
+  if(sessionUser){showView("mypage");return}
+  openAuth("user");
+}
+function openAuth(intent){
+  authIntent=intent;switchAuthMode("register");
+  if(intent==="developer"){
+    $("authTitle").textContent="掲載者（開発者）アカウント登録";
+    $("authNotice").textContent="ゲームを投稿・宣伝するには掲載者アカウント登録が必要です。登録完了後すぐにゲーム投稿画面へ進みます。";
+    $("devSwitchBox").style.display="none";
+  }else{
+    $("authTitle").textContent="ユーザー登録・ログイン";
+    $("authNotice").textContent="お気に入り保存・コメント・ゲーム投稿にはアカウント登録（無料）が必要です。";
+    $("devSwitchBox").style.display="";
+  }
+  $("registerModal").classList.add("open");
+}
+function switchAuthMode(mode){
+  authMode=mode;const reg=mode==="register";
+  $("tabRegister").style.background=reg?"#111":"#fff";$("tabRegister").style.color=reg?"#fff":"#111";
+  $("tabLogin").style.background=reg?"#fff":"#111";$("tabLogin").style.color=reg?"#111":"#fff";
+  $("regNameGroup").style.display=reg?"":"none";
+  $("regName").required=reg;
+  $("authSubmit").textContent=reg?(authIntent==="developer"?"掲載者登録してゲーム投稿へ進む":"登録して進む"):"ログインする";
+}
+async function openDeveloper(){
+  if(sessionUser&&myProfile&&myProfile.is_creator){showView("publisher");return}
+  if(sessionUser&&myProfile){
+    // ログイン済みユーザーを掲載者に切り替える
+    const {error}=await sb.from("profiles").update({is_creator:true}).eq("id",sessionUser.id);
+    if(error){toast("切り替えに失敗しました");return}
+    myProfile.is_creator=true;toast("掲載者アカウントになりました");showView("publisher");return;
+  }
+  openAuth("developer");
+}
+function openPost(){
+  editingId=null;$("postModalTitle").textContent="新規ゲームを投稿する";$("postSubmit").textContent="一覧に掲載する";
+  if(myProfile)$("postAuthor").value=myProfile.name;
+  if(sessionUser&&myProfile&&myProfile.is_creator){$("postModal").classList.add("open");return}
+  pendingAfterAuth="post";
+  if(sessionUser){openDeveloper();return}
+  openAuth("user");
+}
+$("registerForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!sb||!setupReady){toast("準備中: 管理者の設定待ちです");return}
+  const email=$("regMail").value.trim(),pass=$("regPass").value,name=$("regName").value.trim();
+  const btn=$("authSubmit");btn.disabled=true;
+  try{
+    if(authMode==="register"){
+      const {data,error}=await sb.auth.signUp({email,password:pass,
+        options:{data:{name:name||email.split("@")[0],is_creator:authIntent==="developer"}}});
+      if(error)throw error;
+      if(!data.session){
+        toast("確認メールを送りました。メール内のリンクを開いてからログインしてください");
+        closeModal("registerModal");return;
+      }
+    }else{
+      const {error}=await sb.auth.signInWithPassword({email,password:pass});
+      if(error)throw error;
+    }
+    await refreshAuth();
+    if(authIntent==="developer"&&myProfile&&!myProfile.is_creator){
+      await sb.from("profiles").update({is_creator:true}).eq("id",sessionUser.id);
+      myProfile.is_creator=true;
+    }
+    closeModal("registerModal");
+    toast("ログインしました");
+    if(pendingAfterAuth==="post"||authIntent==="developer"){pendingAfterAuth=null;openPost()}
+    else showView("mypage");
+    renderAll();
+  }catch(err){
+    toast("失敗: "+(err.message||"もう一度試してください"));
+  }finally{btn.disabled=false}
+});
+async function logout(){
+  if(sb)await sb.auth.signOut();
+  sessionUser=null;myProfile=null;favs=new Set();following=new Set();
+  applyUser();showView("home");renderAll();toast("ログアウトしました");
+}
+function requireLogin(){
+  if(sessionUser)return true;
+  openAuth("user");toast("ログインが必要です");return false;
+}
+
+/* ---------- 表示 ---------- */
+function renderCategories(){
+  $("categoryList").innerHTML=categories.map(c=>'<li><button data-cat="'+esc(c)+'" class="'+(c===currentCategory?"active":"")+'">'+esc(c)+"</button></li>").join("");
+  document.querySelectorAll("#categoryList button").forEach(b=>b.onclick=()=>setCategory(b.dataset.cat));
+}
+function renderTicker(){
+  const items=["ブラウザゲーム投稿・宣伝サイト「とかちゃん.com ゲーム広場」",
+    "あなたのウェブゲームを無料で宣伝できます","ランキングは遊ばれた回数で決まります"];
+  $("ticker").innerHTML=items.concat(items).map(t=>'<span class="ticker-item">'+esc(t)+"</span>").join("");
+}
+function filtered(){
+  return games.filter(g=>{
+    const q=currentSearch;
+    if(q&&!(g.title+g.genre+g.author_name).toLowerCase().includes(q))return false;
+    if(["すべて","新着","人気","ランキング"].includes(currentCategory))return true;
+    return g.genre===currentCategory;
+  });
+}
+function cardHtml(g){
+  const b=badgeOf(g);
+  return '<article class="box game-card" onclick="playGame(\''+g.id+'\')">'+
+  '<div class="game-thumb" style="background:'+esc(g.color||"#1a1a1a")+'">'+
+  (b?'<span class="thumb-badge '+(b==="HOT"?"hot":"")+'">'+b+"</span>":"")+
+  '<div><div class="thumb-main">'+esc(g.thumb_text||g.title)+'</div><div class="thumb-sub">'+esc(g.genre)+"</div></div></div>"+
+  '<div class="game-body"><div class="game-genre">['+esc(g.genre)+']</div><h3 class="game-title">'+esc(g.title)+"</h3>"+
+  '<div class="game-footer"><span class="author-link" onclick="event.stopPropagation();showProfile(\''+g.owner+'\',\''+encodeURIComponent(g.author_name)+'\')">'+esc(g.author_name)+"</span><span>"+g.plays+"回プレイ</span></div>"+
+  '<button class="btn" style="margin-top:8px;padding:5px 12px;'+(favs.has(g.id)?"background:#ffd60a;":"")+'" onclick="event.stopPropagation();toggleFav(\''+g.id+'\')">'+(favs.has(g.id)?"★ お気に入り済み":"☆ お気に入り")+"</button></div></article>";
+}
+function renderPickup(){
+  const wrap=$("pickupWrap");
+  if(!games.length){
+    wrap.innerHTML='<div class="pickup-body"><div class="pickup-visual" style="background:#0a2450">'+
+      '<div class="pickup-thumb">最初の投稿を<br>待っています</div></div>'+
+      '<div class="pickup-info"><div><span class="badge badge-invert">PICKUP</span></div>'+
+      '<h1 class="pickup-title">まだ掲載がありません</h1>'+
+      '<p class="pickup-desc">あなたのウェブゲームが最初の1本になります。URLを貼るだけで掲載できます。</p>'+
+      '<button class="btn btn-dark" onclick="openPost()">ゲームを投稿する</button></div></div>';
+    return;
+  }
+  const g=[...games].sort((a,b)=>b.plays-a.plays||new Date(b.created_at)-new Date(a.created_at))[0];
+  wrap.innerHTML='<div class="pickup-body">'+
+    '<div class="pickup-visual" style="background:'+esc(g.color||"#141414")+'"><div class="pickup-thumb">'+esc(g.thumb_text||g.title)+"</div></div>"+
+    '<div class="pickup-info"><div><span class="badge badge-invert">PICKUP</span> <span class="badge">'+esc(g.genre)+"</span></div>"+
+    '<h1 class="pickup-title">'+esc(g.title)+"</h1>"+
+    '<p class="pickup-desc">'+esc(g.description||"説明はまだありません。")+"</p>"+
+    '<button class="btn btn-dark" onclick="playGame(\''+g.id+'\')">今すぐ遊ぶ</button>'+
+    '<div class="pickup-meta"><span>作者: <span class="author-link" onclick="showProfile(\''+g.owner+'\',\''+encodeURIComponent(g.author_name)+'\')">'+esc(g.author_name)+"</span></span><span>遊ばれた回数: "+g.plays+"回</span></div></div></div>";
+}
+function renderRanking(){
+  const top=[...games].sort((a,b)=>b.plays-a.plays).slice(0,5);
+  $("rankingList").innerHTML=top.length?top.map((g,i)=>
+    '<li class="ranking-item" onclick="playGame(\''+g.id+'\')"><div class="rank-num">'+(i+1)+"</div>"+
+    '<div class="rank-info"><div class="rank-title">'+esc(g.title)+'</div><div class="rank-sub">'+esc(g.author_name)+" ・ "+esc(g.genre)+"</div></div>"+
+    '<div class="rank-plays">'+g.plays+"回</div></li>"
+  ).join(""):'<li class="ranking-item" style="cursor:default">まだ掲載がありません</li>';
+}
+function renderGames(){
+  let list=filtered();
+  if(currentCategory==="人気"||currentCategory==="ランキング")list=[...list].sort((a,b)=>b.plays-a.plays);
+  if(currentCategory==="新着")list=[...list].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  $("gridHeading").textContent=currentCategory==="すべて"?"人気の新着ゲーム":"カテゴリ: "+currentCategory;
+  $("gridCount").textContent="全"+list.length+"件表示";
+  $("gamesGrid").innerHTML=list.length?list.map(cardHtml).join("")
+    :'<div class="empty-state">'+(setupReady?"条件に一致するゲームが見つかりませんでした。最初の投稿を待っています。":"準備中: 管理者の設定待ちです。")+"</div>";
+}
+function renderStats(){
+  $("statGames").textContent=games.length;
+  $("statPlays").textContent=games.reduce((s,g)=>s+Number(g.plays||0),0);
+  $("statCreators").textContent=new Set(games.map(g=>g.owner)).size;
+  $("statComments").textContent=commentTotal;
+}
+function renderTags(){
+  $("tagCloud").innerHTML=allTags.map(t=>'<button class="tag-btn '+(t===currentCategory?"active":"")+'" data-tag="'+esc(t)+'">#'+esc(t)+"</button>").join("");
+  document.querySelectorAll("#tagCloud .tag-btn").forEach(b=>b.onclick=()=>setCategory(b.dataset.tag));
+}
+function renderFeeds(){
+  $("recentComments").innerHTML=recentComments.length?recentComments.map(c=>
+    "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(c.user_name)+" ・ "+esc(c.hiroba_games?c.hiroba_games.title:"")+"</div></li>"
+  ).join(""):"<li>まだコメントはありません</li>";
+  const recent=[...games].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);
+  $("recentGames").innerHTML=recent.length?recent.map(g=>
+    '<li style="cursor:pointer" onclick="playGame(\''+g.id+'\')"><b>'+esc(g.title)+'</b><div class="feed-meta">'+esc(g.author_name)+" ・ "+esc(g.genre)+"</div></li>"
+  ).join(""):"<li>まだ掲載がありません</li>";
+}
+function renderAll(){renderCategories();renderPickup();renderRanking();renderGames();renderStats();renderTags();renderFeeds()}
+function setCategory(c){currentCategory=c;renderAll();showView("home")}
+
+/* ---------- ゲーム詳細・コメント・通報 ---------- */
+async function playGame(id){
+  const g=games.find(x=>x.id===id);if(!g)return;selectedId=id;
+  $("playTitle").textContent=g.title;
+  $("playDesc").textContent=g.description||"説明はまだありません。";
+  $("playAuthor").innerHTML='<span class="author-link" onclick="closeModal(\'playModal\');showProfile(\''+g.owner+'\',\''+encodeURIComponent(g.author_name)+'\')">'+esc(g.author_name)+"</span>";
+  $("playGenre").textContent=g.genre;$("playCount").textContent=g.plays;
+  $("playLink").href=g.url;
+  updateFavBtn();
+  $("playModal").classList.add("open");
+  loadGameComments(id);
+}
+function updateFavBtn(){
+  $("playFavBtn").textContent=favs.has(selectedId)?"★ お気に入り済み":"☆ お気に入り";
+  $("playFavBtn").style.background=favs.has(selectedId)?"#ffd60a":"#fff";
+}
+$("playFavBtn").onclick=()=>toggleFav(selectedId);
+$("playReportBtn").onclick=async()=>{
+  if(!requireLogin())return;
+  const reason=prompt("通報の理由を書いてください（任意）","");
+  if(reason===null)return;
+  const {error}=await sb.from("hiroba_reports").insert({game_id:selectedId,reporter_id:sessionUser.id,reason:reason.trim()});
+  if(error)toast(error.code==="23505"?"すでに通報済みです":"通報に失敗しました");
+  else toast("通報しました。ありがとうございます");
+};
+$("playLink").addEventListener("click",async()=>{
+  const g=games.find(x=>x.id===selectedId);if(!g)return;
+  history=[g.id,...history.filter(x=>x!==g.id)].slice(0,10);store.set("hiroba_history",history);
+  if(sb){
+    const {data,error}=await sb.rpc("hiroba_play",{p_game_id:g.id});
+    if(!error&&data!=null)g.plays=data;else g.plays++;
+  }else g.plays++;
+  $("playCount").textContent=g.plays;renderAll();
+});
+async function loadGameComments(gameId){
+  $("gameComments").innerHTML="<li>読み込み中</li>";
+  if(!sb){$("gameComments").innerHTML="<li>準備中です</li>";return}
+  const {data,error}=await sb.from("hiroba_comments").select("*").eq("game_id",gameId)
+    .order("created_at",{ascending:false}).limit(50);
+  if(error){$("gameComments").innerHTML="<li>コメントを読み込めませんでした</li>";return}
+  $("gameComments").innerHTML=data.length?data.map(c=>
+    "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(c.user_name)+" ・ "+new Date(c.created_at).toLocaleDateString("ja-JP")+"</div></li>"
+  ).join(""):"<li>まだコメントはありません</li>";
+}
+$("commentForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!requireLogin())return;
+  const body=$("commentInput").value.trim();if(!body||!selectedId)return;
+  const {error}=await sb.from("hiroba_comments").insert({
+    game_id:selectedId,user_id:sessionUser.id,
+    user_name:myProfile?myProfile.name:"ユーザー",body});
+  if(error){toast("コメントに失敗しました");return}
+  $("commentInput").value="";toast("コメントしました");
+  loadGameComments(selectedId);loadAll();
+});
+async function toggleFav(id){
+  if(!id)return;
+  if(!requireLogin())return;
+  if(favs.has(id)){
+    const {error}=await sb.from("hiroba_favorites").delete().eq("user_id",sessionUser.id).eq("game_id",id);
+    if(error){toast("失敗しました");return}
+    favs.delete(id);
+  }else{
+    const {error}=await sb.from("hiroba_favorites").insert({user_id:sessionUser.id,game_id:id});
+    if(error){toast("失敗しました");return}
+    favs.add(id);
+  }
+  renderGames();updateFavBtn();
+  if($("view-mypage").style.display!=="none")renderMyPage();
+}
+
+/* ---------- 投稿・編集・削除 ---------- */
+$("openPost1").onclick=openPost;$("openPost2").onclick=openPost;
+$("postForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!requireLogin())return;
+  if(!setupReady){toast("準備中: 管理者の設定待ちです");return}
+  const url=$("postUrl").value.trim();
+  if(!/^https?:\/\//.test(url)){toast("URLは https:// から入力してください");return}
+  const row={
+    author_name:$("postAuthor").value.trim()||myProfile.name,
+    title:$("postTitle").value.trim(),url,
+    genre:$("postGenre").value,
+    thumb_text:$("postThumb").value.trim()||$("postTitle").value.trim().slice(0,14),
+    color:$("postColor").value,
+    description:$("postDesc").value.trim()
+  };
+  const btn=$("postSubmit");btn.disabled=true;
+  try{
+    let error;
+    if(editingId){
+      ({error}=await sb.from("hiroba_games").update({...row,updated_at:new Date().toISOString()})
+        .eq("id",editingId).eq("owner",sessionUser.id));
+    }else{
+      ({error}=await sb.from("hiroba_games").insert({...row,owner:sessionUser.id}));
+    }
+    if(error)throw error;
+    toast(editingId?"更新しました":"掲載しました");
+    e.target.reset();editingId=null;closeModal("postModal");
+    await loadAll();
+    if(myProfile&&myProfile.is_creator)showView("publisher");
+  }catch(err){toast("失敗: "+(err.message||"もう一度試してください"))}
+  finally{btn.disabled=false}
+});
+function editGame(id){
+  const g=games.find(x=>x.id===id);if(!g)return;
+  editingId=id;
+  $("postModalTitle").textContent="ゲームを編集する";$("postSubmit").textContent="更新する";
+  $("postTitle").value=g.title;$("postAuthor").value=g.author_name;$("postUrl").value=g.url;
+  $("postGenre").value=g.genre;$("postThumb").value=g.thumb_text||"";
+  $("postColor").value=g.color||"#0a2450";$("postDesc").value=g.description||"";
+  $("postModal").classList.add("open");
+}
+async function deleteGame(id){
+  const g=games.find(x=>x.id===id);if(!g)return;
+  if(!confirm("「"+g.title+"」を掲載から削除しますか？"))return;
+  const {error}=await sb.from("hiroba_games").delete().eq("id",id).eq("owner",sessionUser.id);
+  if(error){toast("削除に失敗しました");return}
+  toast("削除しました");await loadAll();renderPublisher();
+}
+
+/* ---------- マイページ・掲載者ページ ---------- */
+function showView(name){
+  if((name==="mypage"||name==="publisher")&&!sessionUser){openAuth(name==="publisher"?"developer":"user");return}
+  ["home","mypage","publisher","profile"].forEach(v=>$("view-"+v).style.display=v===name?"":"none");
+  if(name==="mypage")renderMyPage();
+  if(name==="publisher")renderPublisher();
+  window.scrollTo({top:0});
+}
+async function renderMyPage(){
+  if(!myProfile)return;
+  $("myName").textContent=myProfile.name;
+  $("myAvatar").textContent=myProfile.name.slice(0,1);
+  $("myBio").textContent=myProfile.bio||"自己紹介はまだありません";
+  const favGames=games.filter(g=>favs.has(g.id));
+  $("myPlayed").textContent=history.filter(id=>games.some(g=>g.id===id)).length;
+  $("myFavs").textContent=favGames.length;
+  $("myFollowing").textContent=following.size;
+  $("favGrid").innerHTML=favGames.length?favGames.map(cardHtml).join("")
+    :'<div class="empty-state">お気に入りはまだありません。カードの「☆ お気に入り」で追加できます。</div>';
+  const hist=history.map(id=>games.find(g=>g.id===id)).filter(Boolean);
+  $("historyList").innerHTML=hist.length?hist.map(g=>
+    '<li style="cursor:pointer" onclick="playGame(\''+g.id+'\')"><b>'+esc(g.title)+'</b><div class="feed-meta">'+esc(g.genre)+" ・ "+g.plays+"回プレイ</div></li>"
+  ).join(""):"<li>まだ遊んでいません</li>";
+  if(sb&&sessionUser){
+    const {data}=await sb.from("hiroba_comments").select("*,hiroba_games(title)")
+      .eq("user_id",sessionUser.id).order("created_at",{ascending:false}).limit(20);
+    const list=data||[];
+    $("myComments").textContent=list.length;
+    $("myCommentList").innerHTML=list.length?list.map(c=>
+      "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(c.hiroba_games?c.hiroba_games.title:"")+" へのコメント</div></li>"
+    ).join(""):"<li>まだコメントはありません</li>";
+  }
+}
+async function editMyProfile(){
+  if(!myProfile)return;
+  const name=prompt("ユーザー名を編集",myProfile.name);if(name===null)return;
+  const bio=prompt("自己紹介を編集",myProfile.bio||"");if(bio===null)return;
+  const {error}=await sb.from("profiles").update({
+    name:name.trim()||myProfile.name,bio:bio.trim(),updated_at:new Date().toISOString()
+  }).eq("id",sessionUser.id);
+  if(error){toast("更新に失敗しました");return}
+  myProfile.name=name.trim()||myProfile.name;myProfile.bio=bio.trim();
+  applyUser();renderMyPage();toast("プロフィールを更新しました");
+}
+async function renderPublisher(){
+  if(!myProfile)return;
+  $("pubName").textContent=myProfile.name;
+  $("pubAvatar").textContent=myProfile.name.slice(0,1);
+  const mine=games.filter(g=>sessionUser&&g.owner===sessionUser.id);
+  const ranked=[...games].sort((a,b)=>b.plays-a.plays);
+  $("pubGames").textContent=mine.length;
+  $("pubPlays").textContent=mine.reduce((s,g)=>s+Number(g.plays||0),0);
+  $("pubRank").textContent=mine.length?Math.min(...mine.map(g=>ranked.indexOf(g)+1)):"-";
+  $("pubList").innerHTML=mine.length?mine.map(g=>
+    '<li class="ranking-item" style="cursor:default"><div class="rank-num" style="background:'+esc(g.color||"#111")+';color:#fff">'+esc(g.title.slice(0,1))+"</div>"+
+    '<div class="rank-info"><div class="rank-title">'+esc(g.title)+'</div><div class="rank-sub">'+esc(g.genre)+" ・ "+g.plays+"回プレイ ・ "+esc(g.url)+"</div></div>"+
+    '<button class="btn" style="padding:5px 12px" onclick="editGame(\''+g.id+'\')">編集</button>'+
+    '<button class="btn" style="padding:5px 12px;background:#e63946;color:#fff;border-color:#e63946" onclick="deleteGame(\''+g.id+'\')">削除</button></li>'
+  ).join(""):'<li class="ranking-item" style="cursor:default">掲載中のゲームはありません。「新しいゲームを投稿」から載せられます。</li>';
+  if(sb&&mine.length){
+    const {count}=await sb.from("hiroba_comments").select("id",{count:"exact",head:true})
+      .in("game_id",mine.map(g=>g.id));
+    $("pubComments").textContent=count||0;
+  }else $("pubComments").textContent=0;
+}
+
+/* ---------- プロフィール ---------- */
+async function showProfile(ownerId,encodedName){
+  profOwnerId=ownerId;profNameNow=decodeURIComponent(encodedName||"");
+  const myGames=games.filter(g=>g.owner===ownerId);
+  let prof=null;
+  if(sb){
+    const {data}=await sb.from("profiles").select("*").eq("id",ownerId).maybeSingle();
+    prof=data;
+  }
+  const name=prof?prof.name:profNameNow;
+  profNameNow=name;
+  const mine=sessionUser&&sessionUser.id===ownerId;
+  $("profAvatar").textContent=name.slice(0,1);
+  $("profAvatar").style.background=prof&&prof.is_creator?"#0a2450":"#111";
+  $("profName").textContent=name;
+  $("profRole").textContent=prof&&prof.is_creator?"開発者":"ユーザー";
+  $("profId").textContent="@"+(name.replace(/[^a-zA-Z0-9_]/g,"").toLowerCase()||"user");
+  $("profBio").textContent=prof&&prof.bio?prof.bio:"自己紹介はまだありません。";
+  $("profGames").textContent=myGames.length;
+  $("profPlaysLine").textContent="合計 "+myGames.reduce((a,g)=>a+Number(g.plays||0),0)+"回プレイされています";
+  $("profGrid").innerHTML=myGames.length?myGames.map(g=>
+    '<div onclick="playGame(\''+g.id+'\')" style="aspect-ratio:1;background:'+esc(g.color||"#1a1a1a")+';color:#fff;display:grid;place-items:center;text-align:center;padding:8px;cursor:pointer;position:relative"><b style="font-size:15px">'+esc(g.thumb_text||g.title)+'</b><span style="position:absolute;left:6px;bottom:5px;font-size:10px;font-weight:800;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:3px">▶ '+g.plays+"</span></div>"
+  ).join(""):'<div class="empty-state" style="grid-column:1/-1">投稿したゲームはまだありません。</div>';
+  $("profList").innerHTML=myGames.length?myGames.map(cardHtml).join("")
+    :'<div class="empty-state">投稿したゲームはまだありません。</div>';
+  profTab("grid");
+  if(sb){
+    const [followers,followingCount,comments]=await Promise.all([
+      sb.from("hiroba_follows").select("follower_id",{count:"exact",head:true}).eq("followee_name",name),
+      sb.from("hiroba_follows").select("followee_name",{count:"exact",head:true}).eq("follower_id",ownerId),
+      sb.from("hiroba_comments").select("*,hiroba_games(title)").eq("user_id",ownerId)
+        .order("created_at",{ascending:false}).limit(20)
+    ]);
+    $("profFollowers").textContent=followers.count||0;
+    $("profFollowing").textContent=followingCount.count||0;
+    const list=comments.data||[];
+    $("profComments").innerHTML=list.length?list.map(c=>
+      "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(c.hiroba_games?c.hiroba_games.title:"")+" へのコメント</div></li>"
+    ).join(""):"<li>まだコメントはありません</li>";
+  }
+  const btn=$("profFollow");
+  if(mine){btn.textContent="プロフィールを編集";btn.style.background="#efefef";btn.style.color="#111";btn.style.borderColor="#efefef"}
+  else{
+    const on=following.has(name);
+    btn.textContent=on?"フォロー中":"フォローする";
+    btn.style.background=on?"#111":"#fff";btn.style.color=on?"#fff":"#111";btn.style.borderColor="#111";
+  }
+  ["home","mypage","publisher","profile"].forEach(v=>$("view-"+v).style.display=v==="profile"?"":"none");
+  window.scrollTo({top:0});
+}
+async function toggleFollow(){
+  if(sessionUser&&sessionUser.id===profOwnerId){await editMyProfile();showProfile(profOwnerId,encodeURIComponent(profNameNow));return}
+  if(!requireLogin())return;
+  if(following.has(profNameNow)){
+    const {error}=await sb.from("hiroba_follows").delete()
+      .eq("follower_id",sessionUser.id).eq("followee_name",profNameNow);
+    if(error){toast("失敗しました");return}
+    following.delete(profNameNow);
+  }else{
+    const {error}=await sb.from("hiroba_follows").insert({follower_id:sessionUser.id,followee_name:profNameNow});
+    if(error){toast("失敗しました");return}
+    following.add(profNameNow);
+  }
+  showProfile(profOwnerId,encodeURIComponent(profNameNow));
+}
+function profTab(tab){
+  $("profGridWrap").style.display=tab==="grid"?"":"none";
+  $("profListWrap").style.display=tab==="list"?"":"none";
+  $("profCommentsWrap").style.display=tab==="comments"?"":"none";
+  [["profTabGrid","grid"],["profTabList","list"],["profTabComments","comments"]].forEach(([id,t])=>{
+    $(id).style.borderBottom=t===tab?"2.5px solid #111":"none";
+    $(id).style.color=t===tab?"#111":"#888";
+  });
+}
+function shareProfile(){
+  const text=profNameNow+" のプロフィール｜とかちゃん.com ゲーム広場";
+  if(navigator.share)navigator.share({title:text,text,url:location.href}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(text+" "+location.href).then(()=>toast("コピーしました"));
+}
+
+/* ---------- その他 ---------- */
+function info(title,text){$("infoTitle").textContent=title;$("infoText").textContent=text;$("infoModal").classList.add("open");return false}
+function closeModal(id){$(id).classList.remove("open")}
+document.querySelectorAll(".modal-backdrop").forEach(b=>b.addEventListener("click",e=>{if(e.target===b)b.classList.remove("open")}));
+$("searchForm").addEventListener("submit",e=>{e.preventDefault();currentSearch=$("searchInput").value.trim().toLowerCase();renderGames()});
+$("searchInput").addEventListener("input",e=>{currentSearch=e.target.value.trim().toLowerCase();renderGames()});
+$("logo").onclick=()=>{currentSearch="";$("searchInput").value="";setCategory("すべて")};
+
+(async()=>{
+  renderTicker();renderAll();
+  await refreshAuth();
+  await loadAll();
+  if(sb)sb.auth.onAuthStateChange(async()=>{await refreshAuth();renderAll()});
+})();
+</script>
+</body></html>
