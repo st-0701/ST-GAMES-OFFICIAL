@@ -31,11 +31,16 @@ header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.92);backdr
 .category-list::-webkit-scrollbar{display:none}
 .category-list button{background:#ffffff;border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap}
 .category-list button:hover{background:#f5f5f5;color:#111111}.category-list button.active{background:#111111;color:#ffffff;border-color:#111111}
-.ticker-wrap{background:#f5f5f5;border-bottom:1px solid var(--line);overflow:hidden;height:34px;display:flex;align-items:center}
-.ticker-label{background:linear-gradient(135deg,#111111,#404040);color:#ffffff;font-size:11px;font-weight:850;padding:0 14px;height:100%;display:flex;align-items:center;white-space:nowrap;z-index:2}
-.ticker-track{display:flex;white-space:nowrap;animation:marquee 28s linear infinite;color:var(--muted)}
-.ticker-item{font-size:12px;font-weight:600;padding-right:48px}
+.ticker-wrap{background:#f5f5f5;border-bottom:1px solid var(--line);overflow:hidden;height:34px;display:flex;align-items:center;cursor:pointer}
+.ticker-label{background:linear-gradient(135deg,#111111,#404040);color:#ffffff;font-size:11px;font-weight:850;padding:0 14px;height:100%;display:flex;align-items:center;white-space:nowrap;z-index:2;flex:none}
+.ticker-track{display:flex;flex:none;width:max-content;white-space:nowrap;animation:marquee 120s linear infinite;color:var(--muted);will-change:transform}
+.ticker-item{font-size:12px;font-weight:600;padding-right:48px;flex:none}
 @keyframes marquee{to{transform:translateX(-50%)}}
+.news-item{border-bottom:1px solid var(--line);padding:2px 0 12px}
+.news-item:last-child{border-bottom:0;padding-bottom:0}
+.news-date{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.04em}
+.news-title{font-weight:850;margin:3px 0 4px}
+.news-text{font-size:13px;color:var(--muted);line-height:1.6;margin:0}
 .setup-banner{display:none;background:#fff7d6;color:#6b5708;border-bottom:1px solid #6b5708;padding:12px 16px;font-weight:800;text-align:center}
 main{padding:24px 22px 48px;display:flex;flex-direction:column;gap:26px}
 .hero{padding:34px 0 6px}
@@ -151,7 +156,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
   </div>
 </div></header>
 <nav class="category-bar"><div class="container"><ul class="category-list" id="categoryList"></ul></div></nav>
-<div class="ticker-wrap"><div class="ticker-label">お知らせ</div><div class="ticker-track" id="ticker"></div></div>
+<div class="ticker-wrap" onclick="openNews()" role="button" aria-label="お知らせ一覧を開く"><div class="ticker-label">お知らせ</div><div class="ticker-track" id="ticker"></div></div>
 <div class="setup-banner" id="setupBanner">準備中: 管理者の設定待ちです。掲載と登録はもう少し待ってください。</div>
 
 <main class="container" id="view-home">
@@ -384,6 +389,11 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
   <div class="modal-body"><p id="infoText"></p></div>
 </div></div>
 
+<div class="modal-backdrop" id="newsModal"><div class="modal-window">
+  <div class="modal-head"><span>お知らせ一覧</span><button class="modal-close" onclick="closeModal('newsModal')">閉じる</button></div>
+  <div class="modal-body" id="newsList"></div>
+</div></div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -585,10 +595,19 @@ function renderCategories(){
   $("categoryList").innerHTML=categories.map(c=>'<li><button data-cat="'+esc(c)+'" class="'+(c===currentCategory?"active":"")+'">'+esc(c)+"</button></li>").join("");
   document.querySelectorAll("#categoryList button").forEach(b=>b.onclick=()=>setCategory(b.dataset.cat));
 }
+const announcements=[
+  {date:"2026-12-28",title:"ゲーム広場オープン",text:"ブラウザゲーム投稿・宣伝サイト「とかちゃん.com ゲーム広場」を公開しました。あなたのウェブゲームを無料で宣伝できます。"},
+  {date:"2026-12-28",title:"登録はIDとパスワードだけ",text:"ユーザー登録はメール不要で、ユーザーIDとパスワードだけで登録できます。パスワードを忘れると戻せないので、メモしておいてください。"},
+  {date:"2026-12-28",title:"掲載者募集中",text:"ウェブゲームを作っている方は「ゲームを投稿する」から掲載できます。ランキングは遊ばれた回数で決まります。"}
+];
 function renderTicker(){
-  const items=["ブラウザゲーム投稿・宣伝サイト「とかちゃん.com ゲーム広場」",
-    "あなたのウェブゲームを無料で宣伝できます","ランキングは遊ばれた回数で決まります"];
-  $("ticker").innerHTML=items.concat(items).map(t=>'<span class="ticker-item">'+esc(t)+"</span>").join("");
+  const items=announcements.map(a=>a.title+"："+a.text);
+  const loop=items.concat(items);
+  $("ticker").innerHTML=loop.concat(loop).map(t=>'<span class="ticker-item">'+esc(t)+"</span>").join("");
+}
+function openNews(){
+  $("newsList").innerHTML=announcements.map(a=>'<div class="news-item"><div class="news-date">'+esc(a.date)+'</div><div class="news-title">'+esc(a.title)+'</div><p class="news-text">'+esc(a.text)+"</p></div>").join("");
+  $("newsModal").classList.add("open");
 }
 function filtered(){
   return games.filter(g=>{
