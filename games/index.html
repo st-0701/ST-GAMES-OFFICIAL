@@ -149,6 +149,17 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
 .user-result:last-child{border-bottom:none}
 .user-result:hover{background:#fafafa}
 .user-avatar{width:46px;height:46px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-size:19px;font-weight:900;flex:none}
+.avatar{position:relative;overflow:hidden;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:#111111;color:#ffffff;font-weight:900;vertical-align:middle}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.avatar-sm{width:22px;height:22px;font-size:11px}
+.avatar-md{width:46px;height:46px;font-size:19px}
+.avatar-lg{width:56px;height:56px;font-size:24px;background:#e5e5e5;color:#111111}
+.avatar-xl{width:82px;height:82px;font-size:34px;background:#f5f5f5;color:#111111;border:3px solid #ffffff}
+.avatar-edit-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.avatar-edit-preview{width:72px;height:72px;font-size:30px;border:1px solid var(--line)}
+.avatar-edit-actions{display:flex;flex-direction:column;gap:8px;flex:1;min-width:170px}
+.avatar-note{font-size:12px;color:var(--muted);line-height:1.6}
+#registerBtn .avatar-sm{margin-right:2px}
 .user-result-main{flex:1;min-width:0}
 .user-result-name{font-weight:850;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .creator-badge{font-size:10px;font-weight:850;background:#111;color:#fff;border-radius:999px;padding:2px 8px}
@@ -279,7 +290,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
   <section class="box" style="padding:20px">
     <h2 class="section-title"><span>マイページ</span><span class="sub">遊ぶ人向け</span></h2>
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-      <div id="myAvatar" style="width:56px;height:56px;border-radius:50%;background:#e5e5e5;color:#111111;display:grid;place-items:center;font-size:24px;font-weight:900">?</div>
+      <div id="myAvatar" class="avatar avatar-lg">?</div>
       <div><b id="myName" style="font-size:18px"></b><div class="feed-meta" id="myBio"></div></div>
       <button class="btn" style="margin-left:auto" onclick="editMyProfile()">プロフィール編集</button>
       <button class="btn" onclick="logout()">ログアウト</button>
@@ -308,9 +319,10 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
   <section class="box" style="padding:20px">
     <h2 class="section-title"><span>掲載者ページ</span><span class="sub">ゲームを載せる人向け</span></h2>
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-      <div id="pubAvatar" style="width:56px;height:56px;border-radius:50%;background:#e63946;color:#fff;display:grid;place-items:center;font-size:24px;font-weight:900">掲</div>
+      <div id="pubAvatar" class="avatar avatar-lg">掲</div>
       <div><b id="pubName" style="font-size:18px"></b><div class="feed-meta">掲載中のゲームと数字をここで管理します。</div></div>
-      <button class="btn btn-dark" style="margin-left:auto" onclick="openPost()">＋ 新しいゲームを投稿</button>
+      <button class="btn" style="margin-left:auto" onclick="editMyProfile()">プロフィール編集</button>
+      <button class="btn btn-dark" onclick="openPost()">＋ 新しいゲームを投稿</button>
       <button class="btn" onclick="showView('home')">広場に戻る</button>
     </div>
   </section>
@@ -340,7 +352,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
     </div>
     <div style="display:flex;align-items:center;gap:18px;padding:18px 16px 6px">
       <div style="padding:3px;border-radius:50%;background:conic-gradient(#111111,#737373,#d4d4d4,#404040,#111111);flex:none">
-        <div id="profAvatar" style="width:82px;height:82px;border-radius:50%;background:#f5f5f5;color:#111111;display:grid;place-items:center;font-size:34px;font-weight:900;border:3px solid #ffffff">?</div>
+        <div id="profAvatar" class="avatar avatar-xl">?</div>
       </div>
       <div style="flex:1;display:grid;grid-template-columns:repeat(3,1fr);text-align:center">
         <div><b id="profGames" style="font-size:19px;display:block">0</b><span class="feed-meta">投稿</span></div>
@@ -459,6 +471,27 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
   </form>
 </div></div>
 
+<div class="modal-backdrop" id="profileEditModal"><div class="modal-window">
+  <div class="modal-head"><span>プロフィール編集</span><button class="modal-close" onclick="closeModal('profileEditModal')">閉じる</button></div>
+  <form class="modal-body" id="profileEditForm">
+    <div class="form-group" id="avatarEditGroup" style="display:none">
+      <label>アイコン（開発者だけ設定できます）</label>
+      <div class="avatar-edit-row">
+        <div id="avatarEditPreview" class="avatar avatar-edit-preview">?</div>
+        <div class="avatar-edit-actions">
+          <button type="button" class="btn" id="avatarPickBtn">アイコンを選ぶ</button>
+          <button type="button" class="btn" id="avatarDeleteBtn">アイコンを削除</button>
+          <input id="avatarFile" type="file" accept="image/*" hidden>
+        </div>
+      </div>
+      <p class="avatar-note">選んだ画像は中央を正方形に切り取って使います。保存を押すと反映されます。</p>
+    </div>
+    <div class="form-group"><label>ユーザー名</label><input id="editProfileName" maxlength="30" required></div>
+    <div class="form-group"><label>自己紹介</label><textarea id="editProfileBio" rows="3" maxlength="300"></textarea></div>
+    <button class="btn btn-dark" type="submit" id="profileEditSave">保存する</button>
+  </form>
+</div></div>
+
 <div class="modal-backdrop" id="infoModal"><div class="modal-window">
   <div class="modal-head"><span id="infoTitle">案内</span><button class="modal-close" onclick="closeModal('infoModal')">閉じる</button></div>
   <div class="modal-body"><p id="infoText"></p></div>
@@ -494,6 +527,8 @@ let currentCategory="すべて",currentSearch="",selectedId=null,editingId=null;
 let sessionUser=null,myProfile=null,favs=new Set(),following=new Set();
 let setupReady=true,authIntent="user",authMode="register",pendingAfterAuth=null;
 let profOwnerId=null,profNameNow="";
+let profileById={},avatarColumnReady=true;
+let avatarEditFile=null,avatarEditPreviewUrl="",avatarEditDelete=false;
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let history=store.get("hiroba_history",[]);
 const $=id=>document.getElementById(id);
@@ -525,6 +560,35 @@ function nameHtml(v,fallback){
   return '<span class="name-wrap"><span class="name-text">'+esc(p.name)+'</span>'+(p.official?officialBadgeHtml():"")+"</span>";
 }
 function plainName(v,fallback){return nameParts(v,fallback).name}
+function validAvatarUrl(u){return typeof u==="string"&&/^https:\/\//.test(u.trim())?u.trim():""}
+function avatarUrlOf(id){const p=id?profileById[id]:null;return validAvatarUrl(p&&p.avatar_url)}
+function avatarHtml(name,url,size){
+  const u=validAvatarUrl(url);
+  return '<span class="avatar '+(size||"avatar-sm")+'" aria-hidden="true"><span>'+esc(plainName(name).slice(0,1)||"?")+"</span>"
+    +(u?'<img src="'+esc(u)+'" alt="" loading="lazy" onerror="this.remove()">':"")+"</span>";
+}
+function setAvatarEl(el,name,url){
+  if(!el)return;
+  const u=validAvatarUrl(url);
+  el.innerHTML="<span>"+esc(plainName(name).slice(0,1)||"?")+"</span>"
+    +(u?'<img src="'+esc(u)+'" alt="" onerror="this.remove()">':"");
+}
+function isAvatarColumnError(err){
+  const m=String((err&&err.message)||"")+" "+String((err&&err.code)||"");
+  return /avatar_url/i.test(m)&&/(does not exist|schema cache|42703|PGRST204|column)/i.test(m);
+}
+async function loadProfiles(){
+  if(!sb)return;
+  let res=await sb.from("profiles").select("id,name,bio,is_creator,avatar_url").limit(500);
+  if(res.error&&isAvatarColumnError(res.error)){
+    avatarColumnReady=false;
+    res=await sb.from("profiles").select("id,name,bio,is_creator").limit(500);
+  }
+  if(res.error)return;
+  profileById={};
+  (res.data||[]).forEach(p=>{profileById[p.id]=p});
+  if(myProfile&&profileById[myProfile.id])Object.assign(myProfile,profileById[myProfile.id]);
+}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 function badgeOf(g){
   const days=(Date.now()-new Date(g.created_at).getTime())/86400000;
@@ -559,6 +623,8 @@ async function loadAll(){
     .order("created_at",{ascending:false}).limit(8);
   if(c.error){if(isSetupError(c.error))markSetup();recentComments=[];commentTotal=0}
   else{recentComments=c.data||[];commentTotal=c.count??recentComments.length}
+  await loadProfiles();
+  applyUser();
   renderAll();
 }
 async function loadMine(){
@@ -594,7 +660,10 @@ async function ensureProfile(){
   myProfile=data;
 }
 function applyUser(){
-  $("registerBtn").innerHTML=sessionUser?nameHtml(myDisplayName())+'<span class="btn-suffix">のマイページ</span>':"ユーザー登録";
+  if(!sessionUser){$("registerBtn").innerHTML="ユーザー登録";return}
+  const url=myProfile&&myProfile.is_creator?validAvatarUrl(myProfile.avatar_url):"";
+  $("registerBtn").innerHTML=(url?avatarHtml(myDisplayName(),url,"avatar-sm"):"")
+    +nameHtml(myDisplayName())+'<span class="btn-suffix">のマイページ</span>';
 }
 async function refreshAuth(){
   if(!sb)return;
@@ -755,7 +824,7 @@ function cardHtml(g){
   (b?'<span class="thumb-badge '+(b==="HOT"?"hot":"")+'">'+b+"</span>":"")+
   (gameImages(g)[0]?"":'<div><div class="thumb-main">'+esc(g.thumb_text||g.title)+'</div><div class="thumb-sub">'+esc(g.genre)+"</div></div>")+"</div>"+
   '<div class="game-body"><div class="game-genre">['+esc(g.genre)+']</div><h3 class="game-title">'+esc(g.title)+"</h3>"+
-  '<div class="game-footer"><span class="author-link" onclick="event.stopPropagation();showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+nameHtml(g.author_name)+"</span><span>"+g.plays+"回プレイ</span></div>"+
+  '<div class="game-footer"><span class="author-link" onclick="event.stopPropagation();showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+avatarHtml(g.author_name,avatarUrlOf(g.owner))+nameHtml(g.author_name)+"</span><span>"+g.plays+"回プレイ</span></div>"+
   '<button class="btn" style="margin-top:8px;padding:5px 12px;'+(favs.has(g.id)?"background:#ffd60a;color:#111;border-color:#ffd60a;":"")+'" onclick="event.stopPropagation();toggleFav(\''+g.id+'\')">'+(favs.has(g.id)?"★ お気に入り済み":"☆ お気に入り")+"</button></div></article>";
 }
 function renderPickup(){
@@ -776,13 +845,13 @@ function renderPickup(){
     '<h1 class="pickup-title">'+esc(g.title)+"</h1>"+
     '<p class="pickup-desc">'+esc(g.description||"説明はまだありません。")+"</p>"+
     '<button class="btn btn-dark" onclick="playGame(\''+g.id+'\')">今すぐ遊ぶ</button>'+
-    '<div class="pickup-meta"><span>作者: <span class="author-link" onclick="showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+nameHtml(g.author_name)+"</span></span><span>遊ばれた回数: "+g.plays+"回</span></div></div></div>";
+    '<div class="pickup-meta"><span>作者: <span class="author-link" onclick="showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+avatarHtml(g.author_name,avatarUrlOf(g.owner))+nameHtml(g.author_name)+"</span></span><span>遊ばれた回数: "+g.plays+"回</span></div></div></div>";
 }
 function renderRanking(){
   const top=[...games].sort((a,b)=>b.plays-a.plays).slice(0,5);
   $("rankingList").innerHTML=top.length?top.map((g,i)=>
     '<li class="ranking-item" onclick="playGame(\''+g.id+'\')"><div class="rank-num">'+(i+1)+"</div>"+
-    '<div class="rank-info"><div class="rank-title">'+esc(g.title)+'</div><div class="rank-sub">'+nameHtml(g.author_name)+'<span class="rank-genre">・ '+esc(g.genre)+"</span></div></div>"+
+    '<div class="rank-info"><div class="rank-title">'+esc(g.title)+'</div><div class="rank-sub">'+avatarHtml(g.author_name,avatarUrlOf(g.owner))+nameHtml(g.author_name)+'<span class="rank-genre">・ '+esc(g.genre)+"</span></div></div>"+
     '<div class="rank-plays">'+g.plays+"回</div></li>"
   ).join(""):'<li class="ranking-item" style="cursor:default">まだ掲載がありません</li>';
 }
@@ -807,11 +876,11 @@ function renderTags(){
 }
 function renderFeeds(){
   $("recentComments").innerHTML=recentComments.length?recentComments.map(c=>
-    "<li>"+esc(c.body)+'<div class="feed-meta">'+nameHtml(c.user_name)+" ・ "+esc(c.hiroba_games?c.hiroba_games.title:"")+"</div></li>"
+    "<li>"+esc(c.body)+'<div class="feed-meta">'+avatarHtml(c.user_name,avatarUrlOf(c.user_id))+" "+nameHtml(c.user_name)+" ・ "+esc(c.hiroba_games?c.hiroba_games.title:"")+"</div></li>"
   ).join(""):"<li>まだコメントはありません</li>";
   const recent=[...games].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);
   $("recentGames").innerHTML=recent.length?recent.map(g=>
-    '<li style="cursor:pointer" onclick="playGame(\''+g.id+'\')"><b>'+esc(g.title)+'</b><div class="feed-meta">'+nameHtml(g.author_name)+" ・ "+esc(g.genre)+"</div></li>"
+    '<li style="cursor:pointer" onclick="playGame(\''+g.id+'\')"><b>'+esc(g.title)+'</b><div class="feed-meta">'+avatarHtml(g.author_name,avatarUrlOf(g.owner))+" "+nameHtml(g.author_name)+" ・ "+esc(g.genre)+"</div></li>"
   ).join(""):"<li>まだ掲載がありません</li>";
 }
 function renderAll(){renderCategories();renderPickup();renderRanking();renderGames();renderStats();renderTags();renderFeeds()}
@@ -822,7 +891,7 @@ async function playGame(id){
   const g=games.find(x=>x.id===id);if(!g)return;selectedId=id;
   $("playTitle").textContent=g.title;
   $("playDesc").textContent=g.description||"説明はまだありません。";
-  $("playAuthor").innerHTML='<span class="author-link" onclick="closeModal(\'playModal\');showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+nameHtml(g.author_name)+"</span>";
+  $("playAuthor").innerHTML='<span class="author-link" onclick="closeModal(\'playModal\');showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+avatarHtml(g.author_name,avatarUrlOf(g.owner))+nameHtml(g.author_name)+"</span>";
   $("playGenre").textContent=g.genre;$("playCount").textContent=g.plays;
   $("playLink").href=g.url;
   const imgs=gameImages(g),gal=$("playGallery");
@@ -861,7 +930,7 @@ async function loadGameComments(gameId){
     .order("created_at",{ascending:false}).limit(50);
   if(error){$("gameComments").innerHTML="<li>コメントを読み込めませんでした</li>";return}
   $("gameComments").innerHTML=data.length?data.map(c=>
-    "<li>"+esc(c.body)+'<div class="feed-meta">'+nameHtml(c.user_name)+" ・ "+new Date(c.created_at).toLocaleDateString("ja-JP")+"</div></li>"
+    "<li>"+esc(c.body)+'<div class="feed-meta">'+avatarHtml(c.user_name,avatarUrlOf(c.user_id))+" "+nameHtml(c.user_name)+" ・ "+new Date(c.created_at).toLocaleDateString("ja-JP")+"</div></li>"
   ).join(""):"<li>まだコメントはありません</li>";
 }
 $("commentForm").addEventListener("submit",async e=>{
@@ -968,7 +1037,7 @@ function showView(name){
 async function renderMyPage(){
   if(!myProfile)return;
   $("myName").innerHTML=nameHtml(myDisplayName());
-  $("myAvatar").textContent=plainName(myDisplayName()).slice(0,1);
+  setAvatarEl($("myAvatar"),myDisplayName(),myProfile.is_creator?myProfile.avatar_url:"");
   $("myBio").textContent=myProfile.bio||"自己紹介はまだありません";
   const favGames=games.filter(g=>favs.has(g.id));
   $("myPlayed").textContent=history.filter(id=>games.some(g=>g.id===id)).length;
@@ -990,21 +1059,111 @@ async function renderMyPage(){
     ).join(""):"<li>まだコメントはありません</li>";
   }
 }
-async function editMyProfile(){
-  if(!myProfile)return;
-  const name=prompt("ユーザー名を編集",myDisplayName());if(name===null)return;
-  const bio=prompt("自己紹介を編集",myProfile.bio||"");if(bio===null)return;
-  const {error}=await sb.from("profiles").update({
-    name:cleanName(name)||myDisplayName(),bio:bio.trim(),updated_at:new Date().toISOString()
-  }).eq("id",sessionUser.id);
-  if(error){toast("更新に失敗しました");return}
-  myProfile.name=cleanName(name)||myDisplayName();myProfile.bio=bio.trim();
-  applyUser();renderMyPage();toast("プロフィールを更新しました");
+function renderAvatarEditPreview(){
+  const url=avatarEditPreviewUrl||(!avatarEditDelete&&myProfile?validAvatarUrl(myProfile.avatar_url):"");
+  setAvatarEl($("avatarEditPreview"),myDisplayName(),url);
+  $("avatarDeleteBtn").disabled=!url&&!avatarEditFile;
+  $("avatarDeleteBtn").textContent=url||avatarEditFile?"アイコンを削除":"アイコンは未設定です";
 }
+function editMyProfile(){
+  if(!myProfile||!sessionUser)return;
+  avatarEditFile=null;avatarEditDelete=false;
+  if(avatarEditPreviewUrl)URL.revokeObjectURL(avatarEditPreviewUrl);
+  avatarEditPreviewUrl="";
+  $("avatarFile").value="";
+  $("editProfileName").value=myDisplayName();
+  $("editProfileBio").value=myProfile.bio||"";
+  // アイコン設定は開発者（掲載者）だけ
+  $("avatarEditGroup").style.display=myProfile.is_creator?"":"none";
+  renderAvatarEditPreview();
+  $("profileEditModal").classList.add("open");
+}
+$("avatarPickBtn").addEventListener("click",()=>$("avatarFile").click());
+$("avatarFile").addEventListener("change",e=>{
+  const f=[...e.target.files].find(x=>x.type.startsWith("image/"));
+  e.target.value="";
+  if(!f)return;
+  avatarEditFile=f;avatarEditDelete=false;
+  if(avatarEditPreviewUrl)URL.revokeObjectURL(avatarEditPreviewUrl);
+  avatarEditPreviewUrl=URL.createObjectURL(f);
+  renderAvatarEditPreview();
+});
+$("avatarDeleteBtn").addEventListener("click",()=>{
+  avatarEditFile=null;avatarEditDelete=true;
+  if(avatarEditPreviewUrl)URL.revokeObjectURL(avatarEditPreviewUrl);
+  avatarEditPreviewUrl="";
+  renderAvatarEditPreview();
+});
+async function compressAvatar(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const side=Math.min(img.naturalWidth,img.naturalHeight);
+    const sx=Math.round((img.naturalWidth-side)/2),sy=Math.round((img.naturalHeight-side)/2);
+    const c=document.createElement("canvas");c.width=256;c.height=256;
+    const ctx=c.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,256,256);
+    ctx.drawImage(img,sx,sy,side,side,0,0,256,256);
+    return await new Promise(res=>c.toBlob(res,"image/jpeg",0.85));
+  }finally{URL.revokeObjectURL(url)}
+}
+$("profileEditForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!myProfile||!sessionUser)return;
+  const btn=$("profileEditSave");btn.disabled=true;
+  const btnText=btn.textContent;
+  const name=cleanName($("editProfileName").value)||myDisplayName();
+  const bio=$("editProfileBio").value.trim();
+  let avatarUrl=myProfile.avatar_url||null,avatarFailed=false,avatarSetup=false;
+  try{
+    if(myProfile.is_creator&&avatarEditFile){
+      btn.textContent="アイコンをアップロード中";
+      try{
+        const blob=await compressAvatar(avatarEditFile);
+        if(!blob)throw new Error("compress failed");
+        const path=sessionUser.id+"/avatar-"+Date.now()+".jpg";
+        const {error}=await sb.storage.from("hiroba-images")
+          .upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"});
+        if(error)throw error;
+        const {data}=sb.storage.from("hiroba-images").getPublicUrl(path);
+        if(!data||!data.publicUrl)throw new Error("no public url");
+        avatarUrl=data.publicUrl;
+      }catch(err){avatarFailed=true}
+    }else if(myProfile.is_creator&&avatarEditDelete){
+      avatarUrl=null;
+    }
+    const row={name,bio,updated_at:new Date().toISOString()};
+    let {error}=await sb.from("profiles").update(
+      myProfile.is_creator?{...row,avatar_url:avatarUrl}:row
+    ).eq("id",sessionUser.id);
+    if(error&&isAvatarColumnError(error)){
+      avatarColumnReady=false;avatarSetup=true;
+      ({error}=await sb.from("profiles").update(row).eq("id",sessionUser.id));
+    }
+    if(error)throw error;
+    myProfile.name=name;myProfile.bio=bio;
+    if(myProfile.is_creator&&!avatarSetup)myProfile.avatar_url=avatarUrl;
+    if(profileById[sessionUser.id])Object.assign(profileById[sessionUser.id],myProfile);
+    else profileById[sessionUser.id]={...myProfile};
+    avatarEditFile=null;avatarEditDelete=false;
+    if(avatarEditPreviewUrl)URL.revokeObjectURL(avatarEditPreviewUrl);
+    avatarEditPreviewUrl="";
+    closeModal("profileEditModal");
+    applyUser();renderAll();
+    if($("view-mypage").style.display!=="none")renderMyPage();
+    if($("view-publisher").style.display!=="none")renderPublisher();
+    if($("view-profile").style.display!=="none"&&profOwnerId===sessionUser.id)
+      showProfile(profOwnerId,encodeURIComponent(name));
+    toast(avatarSetup?"プロフィールを更新しました（アイコン保存は管理者設定待ちです）"
+      :avatarFailed?"プロフィールを更新しました（アイコンは保存先の準備中のため付けられませんでした）"
+      :"プロフィールを更新しました");
+  }catch(err){
+    toast("更新に失敗しました。もう一度試してください");
+  }finally{btn.disabled=false;btn.textContent=btnText}
+});
 async function renderPublisher(){
   if(!myProfile)return;
   $("pubName").innerHTML=nameHtml(myDisplayName());
-  $("pubAvatar").textContent=plainName(myDisplayName()).slice(0,1);
+  setAvatarEl($("pubAvatar"),myDisplayName(),myProfile.avatar_url);
   const mine=games.filter(g=>sessionUser&&g.owner===sessionUser.id);
   const ranked=[...games].sort((a,b)=>b.plays-a.plays);
   $("pubGames").textContent=mine.length;
@@ -1035,8 +1194,9 @@ async function showProfile(ownerId,encodedName){
   const name=displayName(prof&&prof.name,profNameNow);
   profNameNow=name;
   const mine=sessionUser&&sessionUser.id===ownerId;
-  $("profAvatar").textContent=plainName(name).slice(0,1);
+  setAvatarEl($("profAvatar"),name,prof&&prof.is_creator?prof.avatar_url:"");
   $("profAvatar").style.background=prof&&prof.is_creator?"linear-gradient(135deg,#111111,#404040)":"#262626";
+  $("profAvatar").style.color="#ffffff";
   $("profName").innerHTML=nameHtml(name);
   $("profRole").textContent=prof&&prof.is_creator?"開発者":"ユーザー";
   $("profId").innerHTML="<span class=\"name-text\">@"+esc(plainName(name).replace(/[^a-zA-Z0-9_]/g,"").toLowerCase()||"user")+"</span>"+(nameParts(name).official?officialBadgeHtml():"");
@@ -1189,17 +1349,25 @@ async function searchUsers(){
   if(!sb){box.innerHTML='<div class="user-empty">準備中です。</div>';return}
   box.innerHTML='<div class="user-empty">検索中</div>';
   const safe=q.replace(/[%_\\]/g," ");
-  const {data,error}=await sb.from("profiles")
-    .select("id,name,bio,is_creator")
+  let {data,error}=await sb.from("profiles")
+    .select("id,name,bio,is_creator,avatar_url")
     .ilike("name","%"+safe+"%")
     .not("name","is",null)
     .limit(30);
+  if(error&&isAvatarColumnError(error)){
+    avatarColumnReady=false;
+    ({data,error}=await sb.from("profiles")
+      .select("id,name,bio,is_creator")
+      .ilike("name","%"+safe+"%")
+      .not("name","is",null)
+      .limit(30));
+  }
   if(error){box.innerHTML='<div class="user-empty">検索に失敗しました。もう一度試してください。</div>';return}
   const users=(data||[]).filter(u=>cleanName(u.name));
   if(!users.length){box.innerHTML='<div class="user-empty">「'+esc(q)+'」に一致するユーザーは見つかりませんでした。</div>';return}
   box.innerHTML=users.map(u=>
     '<div class="user-result" onclick="showProfile(\''+u.id+'\',\''+encodeURIComponent(displayName(u.name))+'\')">'+
-    '<div class="user-avatar">'+esc(plainName(u.name).slice(0,1))+"</div>"+
+    avatarHtml(u.name,u.is_creator?u.avatar_url:"","avatar-md")+
     '<div class="user-result-main"><div class="user-result-name">'+nameHtml(u.name)+
     (u.is_creator?'<span class="creator-badge">掲載者</span>':"")+"</div>"+
     '<div class="user-result-bio">'+esc(u.bio||"自己紹介はまだありません")+"</div></div></div>"
