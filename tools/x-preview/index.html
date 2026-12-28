@@ -80,6 +80,12 @@ input[type=range]{flex:1;accent-color:#0f1419;height:32px}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .switch.on{background:#f4212e}
 .switch.on::after{left:25px}
+.download-list{display:grid;gap:10px}
+.download-btn{width:100%;background:#0f1419;color:#fff;border:none;font-weight:bold;font-size:15px;border-radius:999px;padding:14px;cursor:pointer;font-family:inherit}
+.download-btn:active{opacity:.85}
+.download-btn:disabled{opacity:.55;cursor:wait}
+.save-result{margin-top:14px}
+.save-result img{display:block;width:100%;max-height:520px;object-fit:contain;background:#eef2f4;border:1px solid #e3e8ec;border-radius:12px;-webkit-touch-callout:default}
 .share{display:flex;align-items:center;justify-content:center;gap:10px;background:#0f1419;color:#fff;font-weight:bold;font-size:16px;border-radius:999px;padding:16px;text-decoration:none;margin-top:4px}
 .share:active{opacity:.85}
 .share svg{width:18px;height:18px;fill:#fff}
@@ -162,7 +168,7 @@ footer a{color:#536471}
       <button class="btn" id="resetBtn" type="button">この画像を中央に戻す</button>
       <button class="btn" id="clearBtn" type="button">全部消す</button>
     </div>
-    <p class="note">Xでは投稿後に切り抜き位置を指定できないため、ここで見切れ方を確認して、必要なら元の画像を切り抜いてから投稿するのがおすすめです。</p>
+    <p class="note">Xでは投稿後に切り抜き位置を指定できないため、ここで位置を決めて、下の「この見え方で保存」から切り抜いた画像を保存して投稿するのがおすすめです。</p>
   </section>
 
   <section class="panel hidden" id="guidePanel">
@@ -176,6 +182,16 @@ footer a{color:#536471}
     <div id="guideArea" class="hidden" style="margin-top:16px"></div>
   </section>
 
+  <section class="panel hidden" id="downloadPanel">
+    <h2>5. この見え方で保存</h2>
+    <div class="download-list" id="downloadList"></div>
+    <div class="save-result hidden" id="saveResult">
+      <img id="saveResultImg" alt="切り抜いた画像">
+      <p class="note" id="saveResultNote"></p>
+    </div>
+    <p class="note">保存した画像は、タイムラインで見える範囲だけを元画像の解像度で切り抜いたものです。ダウンロードが始まらない場合は、表示された画像を長押しして保存してください。</p>
+  </section>
+
   <section class="panel">
     <h2>使い方</h2>
     <ol class="howto">
@@ -183,6 +199,7 @@ footer a{color:#536471}
       <li>タイムライン風プレビューで、見切れる部分を確認します。</li>
       <li>枠をドラッグするかスライダーで、切り抜き位置の目安を調整します。</li>
       <li>ガイド枠をオンにすると、元画像のどこが見えるかが分かります。</li>
+      <li>「この見え方で保存」を押すと、調整した位置のまま切り抜いた画像を保存できます。</li>
     </ol>
   </section>
 
@@ -215,6 +232,12 @@ var posY = document.getElementById("posY");
 var posXOut = document.getElementById("posXOut");
 var posYOut = document.getElementById("posYOut");
 var cropNote = document.getElementById("cropNote");
+var downloadPanel = document.getElementById("downloadPanel");
+var downloadList = document.getElementById("downloadList");
+var saveResult = document.getElementById("saveResult");
+var saveResultImg = document.getElementById("saveResultImg");
+var saveResultNote = document.getElementById("saveResultNote");
+var saveResultUrl = "";
 
 function cellAspect(i, n, img) {
   // X timeline frame aspect ratios (width / height), approximated
@@ -233,6 +256,8 @@ function render() {
     previewArea.innerHTML = '<div class="empty">まだ画像が選ばれていません。<br>上のボタンから1〜4枚選んでください。</div>';
     adjustPanel.classList.add("hidden");
     guidePanel.classList.add("hidden");
+    downloadPanel.classList.add("hidden");
+    clearSaveResult();
     cropNote.textContent = "画像を選ぶと、枚数ごとの表示枠でプレビューします。枠の中をドラッグすると切り抜き位置を動かせます。";
     return;
   }
@@ -270,6 +295,9 @@ function render() {
 
   adjustPanel.classList.remove("hidden");
   guidePanel.classList.remove("hidden");
+  downloadPanel.classList.remove("hidden");
+  clearSaveResult();
+  renderDownloadButtons();
   syncSliders();
   renderGuide();
 
@@ -295,6 +323,7 @@ function applyPos() {
   if (!im) return;
   var cell = previewArea.querySelector('.cell[data-i="' + selected + '"] img');
   if (cell) cell.style.objectPosition = im.x + "% " + im.y + "%";
+  clearSaveResult();
   syncSliders();
   renderGuide();
 }
@@ -345,6 +374,115 @@ function onCellPointerDown(e) {
   cell.addEventListener("pointermove", move);
   cell.addEventListener("pointerup", up);
   cell.addEventListener("pointercancel", up);
+}
+
+
+/* download the currently visible crop at the source resolution */
+function cropRect(im, n, i) {
+  var imgAR = im.w / im.h;
+  var cellAR = cellAspect(i, n, im);
+  var sw, sh, sx, sy;
+  if (imgAR > cellAR) {
+    sh = im.h;
+    sw = sh * cellAR;
+    sx = (im.w - sw) * im.x / 100;
+    sy = 0;
+  } else {
+    sw = im.w;
+    sh = sw / cellAR;
+    sx = 0;
+    sy = (im.h - sh) * im.y / 100;
+  }
+  return {
+    sx: sx, sy: sy, sw: sw, sh: sh,
+    outW: Math.max(1, Math.round(sw)),
+    outH: Math.max(1, Math.round(sh))
+  };
+}
+
+function clearSaveResult() {
+  if (saveResultUrl) URL.revokeObjectURL(saveResultUrl);
+  saveResultUrl = "";
+  saveResultImg.removeAttribute("src");
+  saveResultNote.textContent = "";
+  saveResult.classList.add("hidden");
+}
+
+function renderDownloadButtons() {
+  var n = images.length;
+  var html = "";
+  for (var i = 0; i < n; i++) {
+    var r = cropRect(images[i], n, i);
+    html += '<button type="button" class="download-btn" data-i="' + i + '">画像' + (i + 1) +
+      'をこの見え方で保存（' + r.outW + "×" + r.outH + '）</button>';
+  }
+  downloadList.innerHTML = html;
+  downloadList.querySelectorAll(".download-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      saveCroppedImage(Number(btn.getAttribute("data-i")), btn);
+    });
+  });
+}
+
+function setDownloadButtonsDisabled(disabled) {
+  downloadList.querySelectorAll(".download-btn").forEach(function (b) {
+    b.disabled = disabled;
+  });
+}
+
+function saveCroppedImage(i, btn) {
+  var im = images[i];
+  if (!im) return;
+  var rect = cropRect(im, images.length, i);
+  var originalLabel = btn.textContent;
+  setDownloadButtonsDisabled(true);
+  btn.textContent = "画像" + (i + 1) + "を作成中…";
+  var img = new Image();
+  img.onload = function () {
+    try {
+      var canvas = document.createElement("canvas");
+      canvas.width = rect.outW;
+      canvas.height = rect.outH;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(function (blob) {
+        setDownloadButtonsDisabled(false);
+        btn.textContent = originalLabel;
+        if (!blob) {
+          saveResultNote.textContent = "画像を作成できませんでした。もう一度お試しください。";
+          saveResult.classList.remove("hidden");
+          return;
+        }
+        clearSaveResult();
+        saveResultUrl = URL.createObjectURL(blob);
+        var filename = "x-preview-" + (i + 1) + ".jpg";
+        saveResultImg.src = saveResultUrl;
+        saveResultNote.textContent = "画像" + (i + 1) + "（" + rect.outW + "×" + rect.outH +
+          "）を作成しました。ダウンロードが始まらない場合は、この画像を長押しして保存してください。";
+        saveResult.classList.remove("hidden");
+        var a = document.createElement("a");
+        a.href = saveResultUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }, "image/jpeg", 0.92);
+    } catch (err) {
+      setDownloadButtonsDisabled(false);
+      btn.textContent = originalLabel;
+      saveResultNote.textContent = "画像を作成できませんでした。もう一度お試しください。";
+      saveResult.classList.remove("hidden");
+    }
+  };
+  img.onerror = function () {
+    setDownloadButtonsDisabled(false);
+    btn.textContent = originalLabel;
+    saveResultNote.textContent = "画像を読み込めませんでした。もう一度お試しください。";
+    saveResult.classList.remove("hidden");
+  };
+  img.src = im.src;
 }
 
 /* guide: full image with red dashed visible-range rectangle */
