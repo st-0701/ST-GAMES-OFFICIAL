@@ -15,7 +15,20 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}b
 .section-title .sub{font-size:12px;color:var(--muted);font-weight:600}
 header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border-bottom:1px solid #e5e5e5}
 .header-inner{display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 22px}
-.logo{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:.02em;white-space:nowrap;cursor:pointer}
+.logo{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:.02em;white-space:nowrap;cursor:pointer;flex:none}
+.name-wrap{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;vertical-align:bottom}
+.name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.official-badge{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#111111;color:#ffffff;font-size:10px;font-weight:900;line-height:1;flex:none}
+#registerBtn{display:inline-flex;align-items:center;gap:4px;max-width:230px;min-width:0;overflow:hidden}
+#registerBtn .btn-suffix{flex:none}
+#openPost1{flex:none}
+#myName,#pubName,#profName,#profId{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0}
+.game-footer>span:last-child{flex:none}
+.game-footer .author-link{min-width:0}
+.rank-sub{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap}
+.rank-sub .rank-genre{flex:none}
+.user-result-name .name-wrap{min-width:0}
+.feed-meta .name-wrap{max-width:70%}
 .logo img{height:32px;width:auto;display:block;flex:none}
 .logo-main{font-size:18px}.logo-sub{font-size:11px;border:1px solid var(--line);padding:2px 7px;border-radius:999px;color:var(--cyan)}
 .header-actions{display:flex;gap:9px;flex:1;justify-content:flex-end;align-items:center;min-width:0}
@@ -74,7 +87,7 @@ main{padding:24px 22px 48px;display:flex;flex-direction:column;gap:26px}
 .ranking-item:nth-child(3) .rank-num{background:#e0a458;color:#111;border-color:#e0a458}
 .rank-info{flex:1;min-width:0}.rank-title{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rank-sub{font-size:11px;color:var(--muted)}.rank-plays{font-size:11px;font-weight:800;white-space:nowrap;color:var(--cyan)}
-.author-link{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.author-link{cursor:pointer;text-decoration:underline;text-underline-offset:2px;display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;vertical-align:bottom}
 .stats-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .stat-cell{background:#ffffff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-align:left}
 .stat-label{font-size:12px;color:var(--muted)}
@@ -151,8 +164,8 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
 .mobilebar{display:none}
 @media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:30px}.pickup-body{grid-template-columns:1fr}.games-grid{grid-template-columns:repeat(3,1fr)}.meta-grid{grid-template-columns:1fr}.search-box{max-width:200px}@media(max-width:640px){
 .container{padding:0 15px}main{padding:18px 15px 40px}
-.header-inner{min-height:62px;padding:8px 15px;gap:8px}.logo-main{font-size:15px}.logo-sub{display:none}.logo img{height:26px}
-.search-box{display:none}.post-btn{padding:8px 10px;font-size:12px}
+.header-inner{min-height:62px;padding:8px 15px;gap:8px}.logo-main{font-size:15px}.logo-sub{display:none}.logo img{height:21px}
+.search-box{display:none}.post-btn{padding:8px 10px;font-size:12px}#registerBtn{max-width:44vw;flex:1 1 auto;justify-content:center;padding:8px 7px}#openPost1{padding:8px 9px}
 .hero h1{font-size:38px}.hero-grid{grid-template-columns:1fr}.meta-grid{grid-template-columns:1fr}.pickup-body{grid-template-columns:1fr}
 .pickup-header span:last-child,.ranking-header span:last-child{display:none}
 .pickup-header,.ranking-header{letter-spacing:.06em}
@@ -466,6 +479,18 @@ function myDisplayName(){
   const uid=cleanName(sessionUser&&sessionUser.email).split("@")[0];
   return displayName(myProfile&&myProfile.name,cleanName(meta.name)||uid);
 }
+function nameParts(v,fallback){
+  const raw=displayName(v,fallback);
+  const official=/\/official/i.test(raw)||raw.includes("✓");
+  let name=raw.replace(/\s*\/official/gi,"").replace(/✓/g,"").trim();
+  if(!name)name=cleanName(fallback)||"ユーザー";
+  return{name,official};
+}
+function nameHtml(v,fallback){
+  const p=nameParts(v,fallback);
+  return '<span class="name-wrap"><span class="name-text">'+esc(p.name)+'</span>'+(p.official?'<span class="official-badge" title="公式" aria-label="公式">✓</span>':"")+"</span>";
+}
+function plainName(v,fallback){return nameParts(v,fallback).name}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 function badgeOf(g){
   const days=(Date.now()-new Date(g.created_at).getTime())/86400000;
@@ -535,7 +560,7 @@ async function ensureProfile(){
   myProfile=data;
 }
 function applyUser(){
-  $("registerBtn").textContent=sessionUser?myDisplayName()+" のマイページ":"ユーザー登録";
+  $("registerBtn").innerHTML=sessionUser?nameHtml(myDisplayName())+'<span class="btn-suffix">のマイページ</span>':"ユーザー登録";
 }
 async function refreshAuth(){
   if(!sb)return;
@@ -696,7 +721,7 @@ function cardHtml(g){
   (b?'<span class="thumb-badge '+(b==="HOT"?"hot":"")+'">'+b+"</span>":"")+
   (gameImages(g)[0]?"":'<div><div class="thumb-main">'+esc(g.thumb_text||g.title)+'</div><div class="thumb-sub">'+esc(g.genre)+"</div></div>")+"</div>"+
   '<div class="game-body"><div class="game-genre">['+esc(g.genre)+']</div><h3 class="game-title">'+esc(g.title)+"</h3>"+
-  '<div class="game-footer"><span class="author-link" onclick="event.stopPropagation();showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+esc(displayName(g.author_name))+"</span><span>"+g.plays+"回プレイ</span></div>"+
+  '<div class="game-footer"><span class="author-link" onclick="event.stopPropagation();showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+nameHtml(g.author_name)+"</span><span>"+g.plays+"回プレイ</span></div>"+
   '<button class="btn" style="margin-top:8px;padding:5px 12px;'+(favs.has(g.id)?"background:#ffd60a;color:#111;border-color:#ffd60a;":"")+'" onclick="event.stopPropagation();toggleFav(\''+g.id+'\')">'+(favs.has(g.id)?"★ お気に入り済み":"☆ お気に入り")+"</button></div></article>";
 }
 function renderPickup(){
@@ -717,13 +742,13 @@ function renderPickup(){
     '<h1 class="pickup-title">'+esc(g.title)+"</h1>"+
     '<p class="pickup-desc">'+esc(g.description||"説明はまだありません。")+"</p>"+
     '<button class="btn btn-dark" onclick="playGame(\''+g.id+'\')">今すぐ遊ぶ</button>'+
-    '<div class="pickup-meta"><span>作者: <span class="author-link" onclick="showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+esc(displayName(g.author_name))+"</span></span><span>遊ばれた回数: "+g.plays+"回</span></div></div></div>";
+    '<div class="pickup-meta"><span>作者: <span class="author-link" onclick="showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+nameHtml(g.author_name)+"</span></span><span>遊ばれた回数: "+g.plays+"回</span></div></div></div>";
 }
 function renderRanking(){
   const top=[...games].sort((a,b)=>b.plays-a.plays).slice(0,5);
   $("rankingList").innerHTML=top.length?top.map((g,i)=>
     '<li class="ranking-item" onclick="playGame(\''+g.id+'\')"><div class="rank-num">'+(i+1)+"</div>"+
-    '<div class="rank-info"><div class="rank-title">'+esc(g.title)+'</div><div class="rank-sub">'+esc(displayName(g.author_name))+" ・ "+esc(g.genre)+"</div></div>"+
+    '<div class="rank-info"><div class="rank-title">'+esc(g.title)+'</div><div class="rank-sub">'+nameHtml(g.author_name)+'<span class="rank-genre">・ '+esc(g.genre)+"</span></div></div>"+
     '<div class="rank-plays">'+g.plays+"回</div></li>"
   ).join(""):'<li class="ranking-item" style="cursor:default">まだ掲載がありません</li>';
 }
@@ -748,11 +773,11 @@ function renderTags(){
 }
 function renderFeeds(){
   $("recentComments").innerHTML=recentComments.length?recentComments.map(c=>
-    "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(displayName(c.user_name))+" ・ "+esc(c.hiroba_games?c.hiroba_games.title:"")+"</div></li>"
+    "<li>"+esc(c.body)+'<div class="feed-meta">'+nameHtml(c.user_name)+" ・ "+esc(c.hiroba_games?c.hiroba_games.title:"")+"</div></li>"
   ).join(""):"<li>まだコメントはありません</li>";
   const recent=[...games].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);
   $("recentGames").innerHTML=recent.length?recent.map(g=>
-    '<li style="cursor:pointer" onclick="playGame(\''+g.id+'\')"><b>'+esc(g.title)+'</b><div class="feed-meta">'+esc(displayName(g.author_name))+" ・ "+esc(g.genre)+"</div></li>"
+    '<li style="cursor:pointer" onclick="playGame(\''+g.id+'\')"><b>'+esc(g.title)+'</b><div class="feed-meta">'+nameHtml(g.author_name)+" ・ "+esc(g.genre)+"</div></li>"
   ).join(""):"<li>まだ掲載がありません</li>";
 }
 function renderAll(){renderCategories();renderPickup();renderRanking();renderGames();renderStats();renderTags();renderFeeds()}
@@ -763,7 +788,7 @@ async function playGame(id){
   const g=games.find(x=>x.id===id);if(!g)return;selectedId=id;
   $("playTitle").textContent=g.title;
   $("playDesc").textContent=g.description||"説明はまだありません。";
-  $("playAuthor").innerHTML='<span class="author-link" onclick="closeModal(\'playModal\');showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+esc(displayName(g.author_name))+"</span>";
+  $("playAuthor").innerHTML='<span class="author-link" onclick="closeModal(\'playModal\');showProfile(\''+g.owner+'\',\''+encodeURIComponent(displayName(g.author_name))+'\')">'+nameHtml(g.author_name)+"</span>";
   $("playGenre").textContent=g.genre;$("playCount").textContent=g.plays;
   $("playLink").href=g.url;
   const imgs=gameImages(g),gal=$("playGallery");
@@ -802,7 +827,7 @@ async function loadGameComments(gameId){
     .order("created_at",{ascending:false}).limit(50);
   if(error){$("gameComments").innerHTML="<li>コメントを読み込めませんでした</li>";return}
   $("gameComments").innerHTML=data.length?data.map(c=>
-    "<li>"+esc(c.body)+'<div class="feed-meta">'+esc(displayName(c.user_name))+" ・ "+new Date(c.created_at).toLocaleDateString("ja-JP")+"</div></li>"
+    "<li>"+esc(c.body)+'<div class="feed-meta">'+nameHtml(c.user_name)+" ・ "+new Date(c.created_at).toLocaleDateString("ja-JP")+"</div></li>"
   ).join(""):"<li>まだコメントはありません</li>";
 }
 $("commentForm").addEventListener("submit",async e=>{
@@ -903,8 +928,8 @@ function showView(name){
 }
 async function renderMyPage(){
   if(!myProfile)return;
-  $("myName").textContent=myDisplayName();
-  $("myAvatar").textContent=myDisplayName().slice(0,1);
+  $("myName").innerHTML=nameHtml(myDisplayName());
+  $("myAvatar").textContent=plainName(myDisplayName()).slice(0,1);
   $("myBio").textContent=myProfile.bio||"自己紹介はまだありません";
   const favGames=games.filter(g=>favs.has(g.id));
   $("myPlayed").textContent=history.filter(id=>games.some(g=>g.id===id)).length;
@@ -939,8 +964,8 @@ async function editMyProfile(){
 }
 async function renderPublisher(){
   if(!myProfile)return;
-  $("pubName").textContent=myDisplayName();
-  $("pubAvatar").textContent=myDisplayName().slice(0,1);
+  $("pubName").innerHTML=nameHtml(myDisplayName());
+  $("pubAvatar").textContent=plainName(myDisplayName()).slice(0,1);
   const mine=games.filter(g=>sessionUser&&g.owner===sessionUser.id);
   const ranked=[...games].sort((a,b)=>b.plays-a.plays);
   $("pubGames").textContent=mine.length;
@@ -971,11 +996,11 @@ async function showProfile(ownerId,encodedName){
   const name=displayName(prof&&prof.name,profNameNow);
   profNameNow=name;
   const mine=sessionUser&&sessionUser.id===ownerId;
-  $("profAvatar").textContent=name.slice(0,1);
+  $("profAvatar").textContent=plainName(name).slice(0,1);
   $("profAvatar").style.background=prof&&prof.is_creator?"linear-gradient(135deg,#111111,#404040)":"#262626";
-  $("profName").textContent=name;
+  $("profName").innerHTML=nameHtml(name);
   $("profRole").textContent=prof&&prof.is_creator?"開発者":"ユーザー";
-  $("profId").textContent="@"+(name.replace(/[^a-zA-Z0-9_]/g,"").toLowerCase()||"user");
+  $("profId").innerHTML="<span class=\"name-text\">@"+esc(plainName(name).replace(/[^a-zA-Z0-9_]/g,"").toLowerCase()||"user")+"</span>"+(nameParts(name).official?'<span class="official-badge" title="公式" aria-label="公式">✓</span>':"");
   $("profBio").textContent=prof&&prof.bio?prof.bio:"自己紹介はまだありません。";
   $("profGames").textContent=myGames.length;
   $("profPlaysLine").textContent="合計 "+myGames.reduce((a,g)=>a+Number(g.plays||0),0)+"回プレイされています";
@@ -1072,8 +1097,8 @@ async function searchUsers(){
   if(!users.length){box.innerHTML='<div class="user-empty">「'+esc(q)+'」に一致するユーザーは見つかりませんでした。</div>';return}
   box.innerHTML=users.map(u=>
     '<div class="user-result" onclick="showProfile(\''+u.id+'\',\''+encodeURIComponent(displayName(u.name))+'\')">'+
-    '<div class="user-avatar">'+esc(displayName(u.name).slice(0,1))+"</div>"+
-    '<div class="user-result-main"><div class="user-result-name">'+esc(displayName(u.name))+
+    '<div class="user-avatar">'+esc(plainName(u.name).slice(0,1))+"</div>"+
+    '<div class="user-result-main"><div class="user-result-name">'+nameHtml(u.name)+
     (u.is_creator?'<span class="creator-badge">掲載者</span>':"")+"</div>"+
     '<div class="user-result-bio">'+esc(u.bio||"自己紹介はまだありません")+"</div></div></div>"
   ).join("");
