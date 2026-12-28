@@ -371,9 +371,10 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
       <button type="button" id="tabLogin" onclick="switchAuthMode('login')" style="padding:8px;font-weight:800;border:none;background:transparent;color:var(--muted);cursor:pointer">ログイン</button>
     </div>
     <p class="feed-meta" id="authNotice">お気に入り保存・コメント・ゲーム投稿にはアカウント登録（無料）が必要です。</p>
-    <div class="form-group" id="regNameGroup"><label>ユーザー名（必須）</label><input id="regName" maxlength="30" placeholder="表示名"></div>
-    <div class="form-group"><label>メールアドレス（必須）</label><input id="regMail" required type="email" placeholder="you@example.com" autocomplete="email"></div>
+    <div class="form-group" id="regNameGroup"><label>表示名（必須）</label><input id="regName" maxlength="30" placeholder="みんなに見える名前" autocomplete="nickname"></div>
+    <div class="form-group"><label>ユーザーID（必須）</label><input id="regId" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="半角英数字と _ 、3〜20文字" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
     <div class="form-group"><label>パスワード（必須）</label><input id="regPass" required type="password" minlength="6" placeholder="6文字以上" autocomplete="current-password"></div>
+    <p class="feed-meta" id="passNote">パスワードを忘れると戻せません。メモしておいてください。</p>
     <button class="btn btn-dark" type="submit" id="authSubmit">登録して進む</button>
     <div style="border-top:1px solid var(--line);padding-top:12px;text-align:center" id="devSwitchBox">
       <div class="feed-meta" style="margin-bottom:6px">自作のブラウザゲームを掲載したい方</div>
@@ -491,6 +492,8 @@ function switchAuthMode(mode){
   $("tabLogin").style.background=reg?"transparent":"#123b67";$("tabLogin").style.color=reg?"#91a6c2":"#fff";
   $("regNameGroup").style.display=reg?"":"none";
   $("regName").required=reg;
+  $("passNote").style.display=reg?"":"none";
+  $("regPass").autocomplete=reg?"new-password":"current-password";
   $("authSubmit").textContent=reg?(authIntent==="developer"?"掲載者登録してゲーム投稿へ進む":"登録して進む"):"ログインする";
 }
 async function openDeveloper(){
@@ -511,19 +514,47 @@ function openPost(){
   if(sessionUser){openDeveloper();return}
   openAuth("user");
 }
+function authErrorJa(err){
+  const m=String((err&&err.message)||"").toLowerCase();
+  const code=String((err&&err.code)||"").toLowerCase();
+  if(/email_provider_disabled|signups? (are )?disabled|signup_disabled/.test(m+code))
+    return "現在、登録を受け付けていません。少し待ってからもう一度試してください";
+  if(/already registered|already exists|user_already_exists/.test(m+code))
+    return "そのユーザーIDは既に使われています。別のIDにしてください";
+  if(/invalid login credentials|invalid_credentials/.test(m+code))
+    return "ユーザーIDかパスワードが違います";
+  if(/password/.test(m)&&/(at least|6|weak|short)/.test(m))
+    return "パスワードは6文字以上にしてください";
+  if(/rate limit|too many|over_.*_rate_limit/.test(m+code))
+    return "試行が多すぎます。少し待ってからもう一度試してください";
+  if(/invalid email|email.*invalid|validation/.test(m+code))
+    return "ユーザーIDの形式が違います。半角英数字と _ で3〜20文字にしてください";
+  if(/fetch|network|failed to/.test(m))
+    return "通信に失敗しました。電波の良い場所でもう一度試してください";
+  return "うまくいきませんでした。もう一度試してください";
+}
 $("registerForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!sb||!setupReady){toast("準備中: 管理者の設定待ちです");return}
-  const email=$("regMail").value.trim(),pass=$("regPass").value,name=$("regName").value.trim();
+  const userId=$("regId").value.trim().toLowerCase(),pass=$("regPass").value,name=$("regName").value.trim();
+  if(!/^[a-z0-9_]{3,20}$/.test(userId)){
+    toast("ユーザーIDは半角英数字と _ で3〜20文字にしてください");return;
+  }
+  if(pass.length<6){toast("パスワードは6文字以上にしてください");return}
+  if(authMode==="register"&&!name){toast("表示名を入れてください");return}
+  const email=userId+"@tokachan.local";
   const btn=$("authSubmit");btn.disabled=true;
   try{
     if(authMode==="register"){
       const {data,error}=await sb.auth.signUp({email,password:pass,
-        options:{data:{name:name||email.split("@")[0],is_creator:authIntent==="developer"}}});
+        options:{data:{name:name||userId,is_creator:authIntent==="developer"}}});
       if(error)throw error;
+      if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
+        toast("そのユーザーIDは既に使われています。別のIDにしてください");return;
+      }
       if(!data.session){
-        toast("確認メールを送りました。メール内のリンクを開いてからログインしてください");
-        closeModal("registerModal");return;
+        toast("登録を受け付けましたが、すぐログインできませんでした。少し待ってログインを試してください");
+        switchAuthMode("login");return;
       }
     }else{
       const {error}=await sb.auth.signInWithPassword({email,password:pass});
@@ -540,7 +571,7 @@ $("registerForm").addEventListener("submit",async e=>{
     else showView("mypage");
     renderAll();
   }catch(err){
-    toast("失敗: "+(err.message||"もう一度試してください"));
+    toast(authErrorJa(err));
   }finally{btn.disabled=false}
 });
 async function logout(){
