@@ -163,6 +163,16 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
 .img-previews{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .img-previews figure{margin:0;aspect-ratio:1;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f5f5f5;display:grid;place-items:center;color:var(--muted);font-size:11px;font-weight:800}
 .img-previews img{width:100%;height:100%;object-fit:cover;display:block}
+.img-pick-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border:2px dashed #a3a3a3;border-radius:14px;background:#fafafa;color:#111111;font-weight:900;cursor:pointer}
+.img-pick-btn:hover{background:#f5f5f5;border-color:#111111}
+.img-pick-btn:disabled{opacity:.45;cursor:default}
+.img-preview-item{position:relative}
+.img-del{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:1px solid #e5e5e5;background:rgba(255,255,255,.94);color:#111111;font-weight:900;cursor:pointer;display:grid;place-items:center;line-height:1;padding:0}
+.img-url-details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#ffffff}
+.img-url-details summary{font-size:12px;font-weight:800;color:#404040;cursor:pointer}
+.img-url-row{display:flex;gap:8px;margin-top:10px}
+.img-url-row input{flex:1;min-width:0}
+.img-url-row button{flex:none}
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(20px);background:#111111;color:#ffffff;font-weight:800;padding:13px 20px;border-radius:14px;border:1px solid #111111;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;z-index:300;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .mobilebar{display:none}
@@ -411,16 +421,18 @@ footer{border-top:1px solid var(--line);padding:28px 0 96px;color:var(--muted);f
       <option value="#111111">黒</option><option value="#e63946">赤</option>
       <option value="#0b6e4f">緑</option><option value="#5b3a8e">紫</option><option value="#b87700">黄土</option>
       <option value="#a4133c">ピンク</option></select></div>
-    <div class="form-group"><label>スクリーンショット画像URL（最大5枚・任意）</label>
-      <div class="img-inputs" id="postImageInputs">
-        <input class="postImageUrl" type="url" placeholder="画像1 https://">
-        <input class="postImageUrl" type="url" placeholder="画像2 https://">
-        <input class="postImageUrl" type="url" placeholder="画像3 https://">
-        <input class="postImageUrl" type="url" placeholder="画像4 https://">
-        <input class="postImageUrl" type="url" placeholder="画像5 https://">
-      </div>
+    <div class="form-group"><label>スクリーンショット画像（最大5枚・任意）</label>
+      <button type="button" class="img-pick-btn" id="postImagePick">画像を選ぶ（最大5枚）</button>
+      <input id="postImageFiles" type="file" accept="image/*" multiple hidden>
       <div class="img-previews" id="postImagePreviews"></div>
-      <p class="feed-meta">画像のURLを貼ってください。1枚目がカードのサムネイルになります。</p>
+      <p class="feed-meta" id="postImageCount">0 / 5枚。1枚目がカードのサムネイルになります。</p>
+      <details class="img-url-details">
+        <summary>画像URLで追加する</summary>
+        <div class="img-url-row">
+          <input id="postImageUrlAdd" type="url" placeholder="https://">
+          <button type="button" class="btn" id="postImageUrlBtn">追加</button>
+        </div>
+      </details>
     </div>
     <div class="form-group"><label>ひとこと説明</label><textarea id="postDesc" rows="3" maxlength="500"></textarea></div>
     <button class="btn btn-dark" type="submit" id="postSubmit">一覧に掲載する</button>
@@ -631,7 +643,7 @@ async function openDeveloper(){
 }
 function openPost(){
   editingId=null;$("postModalTitle").textContent="新規ゲームを投稿する";$("postSubmit").textContent="一覧に掲載する";
-  document.querySelectorAll(".postImageUrl").forEach(i=>i.value="");renderImagePreviews();
+  clearPostImages();
   if(sessionUser)$("postAuthor").value=myDisplayName();
   if(sessionUser&&myProfile&&myProfile.is_creator){$("postModal").classList.add("open");return}
   pendingAfterAuth="post";
@@ -887,8 +899,14 @@ $("postForm").addEventListener("submit",async e=>{
   if(!setupReady){toast("準備中: 管理者の設定待ちです");return}
   const url=$("postUrl").value.trim();
   if(!/^https?:\/\//.test(url)){toast("URLは https:// から入力してください");return}
-  const imageUrls=[...document.querySelectorAll(".postImageUrl")].map(i=>i.value.trim()).filter(Boolean).slice(0,5);
-  if(imageUrls.some(u=>!/^https:\/\//.test(u))){toast("画像URLは https:// から入力してください");return}
+  const btn=$("postSubmit");btn.disabled=true;
+  const btnText=btn.textContent;
+  let imageUrls=[],uploadFailed=false;
+  try{
+    const up=await uploadPostImages(t=>{btn.textContent=t});
+    imageUrls=up.urls;uploadFailed=up.failed;
+  }catch(err){uploadFailed=true}
+  btn.textContent=btnText;
   const row={
     author_name:cleanName($("postAuthor").value)||myDisplayName(),
     title:$("postTitle").value.trim(),url,
@@ -898,7 +916,6 @@ $("postForm").addEventListener("submit",async e=>{
     description:$("postDesc").value.trim(),
     images:imageUrls
   };
-  const btn=$("postSubmit");btn.disabled=true;
   try{
     let error,imagesDropped=false;
     const save=async r=>{
@@ -913,8 +930,8 @@ $("postForm").addEventListener("submit",async e=>{
       imagesDropped=!error&&imageUrls.length>0;
     }
     if(error)throw error;
-    toast(imagesDropped?(editingId?"更新しました（画像の保存は管理者設定待ちです）":"掲載しました（画像の保存は管理者設定待ちです）"):(editingId?"更新しました":"掲載しました"));
-    e.target.reset();editingId=null;closeModal("postModal");
+    toast(uploadFailed?(editingId?"更新しました（選んだ画像は保存先の準備中のため付けられませんでした）":"掲載しました（選んだ画像は保存先の準備中のため付けられませんでした）"):imagesDropped?(editingId?"更新しました（画像の保存は管理者設定待ちです）":"掲載しました（画像の保存は管理者設定待ちです）"):(editingId?"更新しました":"掲載しました"));
+    e.target.reset();clearPostImages();editingId=null;closeModal("postModal");
     await loadAll();
     if(myProfile&&myProfile.is_creator)showView("publisher");
   }catch(err){toast("失敗: "+(err.message||"もう一度試してください"))}
@@ -927,8 +944,8 @@ function editGame(id){
   $("postTitle").value=g.title;$("postAuthor").value=displayName(g.author_name,myDisplayName());$("postUrl").value=g.url;
   $("postGenre").value=g.genre;$("postThumb").value=g.thumb_text||"";
   $("postColor").value=g.color||"#111111";$("postDesc").value=g.description||"";
-  const imgs=gameImages(g);
-  document.querySelectorAll(".postImageUrl").forEach((input,i)=>input.value=imgs[i]||"");
+  clearPostImages();
+  postImages=gameImages(g).map(u=>({kind:"url",url:u}));
   renderImagePreviews();
   $("postModal").classList.add("open");
 }
@@ -1090,15 +1107,78 @@ function shareProfile(){
 function info(title,text){$("infoTitle").textContent=title;$("infoText").textContent=text;$("infoModal").classList.add("open");return false}
 function closeModal(id){$(id).classList.remove("open")}
 document.querySelectorAll(".modal-backdrop").forEach(b=>b.addEventListener("click",e=>{if(e.target===b)b.classList.remove("open")}));
-function renderImagePreviews(){
-  const urls=[...document.querySelectorAll(".postImageUrl")].map(i=>i.value.trim());
-  $("postImagePreviews").innerHTML=urls.map((u,i)=>
-    /^https:\/\//.test(u)
-      ?'<figure><img src="'+esc(u)+'" alt="画像'+(i+1)+'のプレビュー" onerror="this.parentNode.textContent=\'読込不可\'"></figure>'
-      :"<figure>"+(i+1)+"</figure>"
-  ).join("");
+let postImages=[];
+function clearPostImages(){
+  postImages.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl)});
+  postImages=[];renderImagePreviews();
 }
-document.querySelectorAll(".postImageUrl").forEach(i=>i.addEventListener("input",renderImagePreviews));
+function renderImagePreviews(){
+  const box=$("postImagePreviews");if(!box)return;
+  box.innerHTML=postImages.map((it,i)=>{
+    const src=it.kind==="file"?it.previewUrl:it.url;
+    return '<figure class="img-preview-item"><img src="'+esc(src)+'" alt="画像'+(i+1)+'のプレビュー" onerror="this.style.display=\'none\'">'
+      +'<button type="button" class="img-del" aria-label="画像'+(i+1)+'を削除" onclick="removePostImage('+i+')">×</button></figure>';
+  }).join("");
+  $("postImageCount").textContent=postImages.length+" / 5枚。1枚目がカードのサムネイルになります。";
+  $("postImagePick").disabled=postImages.length>=5;
+  $("postImagePick").textContent=postImages.length>=5?"画像は5枚までです":"画像を選ぶ（最大5枚）";
+}
+function removePostImage(i){
+  const it=postImages[i];
+  if(it&&it.previewUrl)URL.revokeObjectURL(it.previewUrl);
+  postImages.splice(i,1);renderImagePreviews();
+}
+$("postImagePick").addEventListener("click",()=>$("postImageFiles").click());
+$("postImageFiles").addEventListener("change",e=>{
+  const files=[...e.target.files].filter(f=>f.type.startsWith("image/"));
+  e.target.value="";
+  if(!files.length)return;
+  const room=5-postImages.length;
+  if(room<=0){toast("画像は5枚までです");return}
+  files.slice(0,room).forEach(f=>postImages.push({kind:"file",file:f,previewUrl:URL.createObjectURL(f)}));
+  if(files.length>room)toast("画像は5枚までなので、最初の"+room+"枚だけ追加しました");
+  renderImagePreviews();
+});
+$("postImageUrlBtn").addEventListener("click",()=>{
+  const u=$("postImageUrlAdd").value.trim();
+  if(!/^https:\/\//.test(u)){toast("画像URLは https:// から入力してください");return}
+  if(postImages.length>=5){toast("画像は5枚までです");return}
+  postImages.push({kind:"url",url:u});
+  $("postImageUrlAdd").value="";renderImagePreviews();
+});
+async function compressImage(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+    const w=Math.max(1,Math.round(img.naturalWidth*scale));
+    const h=Math.max(1,Math.round(img.naturalHeight*scale));
+    const c=document.createElement("canvas");c.width=w;c.height=h;
+    const ctx=c.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);
+    ctx.drawImage(img,0,0,w,h);
+    return await new Promise(res=>c.toBlob(res,"image/jpeg",0.82));
+  }finally{URL.revokeObjectURL(url)}
+}
+async function uploadPostImages(onProgress){
+  const urls=[];let failed=false;let n=0;
+  const total=postImages.filter(it=>it.kind==="file").length;
+  for(const it of postImages){
+    if(it.kind==="url"){urls.push(it.url);continue}
+    n++;if(onProgress)onProgress("画像をアップロード中 "+n+" / "+total);
+    try{
+      const blob=await compressImage(it.file);
+      if(!blob)throw new Error("compress failed");
+      const path=sessionUser.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,10)+".jpg";
+      const {error}=await sb.storage.from("hiroba-images")
+        .upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"});
+      if(error)throw error;
+      const {data}=sb.storage.from("hiroba-images").getPublicUrl(path);
+      if(!data||!data.publicUrl)throw new Error("no public url");
+      urls.push(data.publicUrl);
+    }catch(err){failed=true}
+  }
+  return{urls:urls.slice(0,5),failed};
+}
 renderImagePreviews();
 
 let userSearchTimer=null;
