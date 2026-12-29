@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>色スキャン｜とかちゃん.com</title>
-<meta name="description" content="スマホのカメラで物をかざすと、画面が光って色を読み取り、カラーコードを表示する無料ツール。登録不要、映像は端末内だけで処理。">
+<meta name="description" content="スマホの画面側カメラの上に物をかざすと、画面が光って色を読み取り、カラーコードを表示する無料ツール。登録不要、映像は端末内だけで処理。">
 <meta property="og:title" content="色スキャン">
 <meta property="og:description" content="カメラでかざすだけ。物の色を読み取ってカラーコードを表示。登録不要・無料。">
 <style>
@@ -26,12 +26,13 @@ h1{font-size:22px;margin:4px 0 6px;line-height:1.4}
 .pick:disabled{opacity:.55;cursor:wait}
 .sub-btn{display:block;width:100%;margin-top:10px;background:#fff;color:#0f1419;border:1px solid #cfd9de;font-weight:bold;font-size:14px;border-radius:999px;padding:12px;cursor:pointer;font-family:inherit;text-align:center}
 .note{font-size:12.5px;color:#536471;line-height:1.7;margin:10px 2px 0}
-.stage{position:relative;border-radius:16px;overflow:hidden;background:#10161c;aspect-ratio:3/4;border:1px solid #e3e8ec}
+.stage{position:relative;border-radius:16px;overflow:hidden;background:#10161c;aspect-ratio:16/11;border:1px solid #e3e8ec}
+.stage video.mirror{transform:scaleX(-1)}
 .stage video,.stage img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .stage .placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#8a9aa5;font-size:14px;text-align:center;padding:20px;line-height:1.8}
-.reticle{position:absolute;left:50%;top:50%;width:120px;height:120px;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(15,20,25,.45),inset 0 0 0 2px rgba(15,20,25,.25);pointer-events:none}
+.reticle{position:absolute;left:50%;top:26%;width:104px;height:104px;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(15,20,25,.45),inset 0 0 0 2px rgba(15,20,25,.25);pointer-events:none}
 .reticle::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 0 2px rgba(15,20,25,.45)}
-.reticle-label{position:absolute;left:50%;top:calc(50% + 72px);transform:translateX(-50%);background:rgba(15,20,25,.75);color:#fff;font-size:12px;font-weight:bold;border-radius:999px;padding:3px 12px;pointer-events:none;white-space:nowrap}
+.reticle-label{position:absolute;left:50%;top:calc(26% + 62px);transform:translateX(-50%);background:rgba(15,20,25,.75);color:#fff;font-size:12px;font-weight:bold;border-radius:999px;padding:3px 12px;pointer-events:none;white-space:nowrap}
 .status{min-height:26px;text-align:center;font-size:15px;font-weight:bold;margin:14px 0 4px}
 .result{border-radius:16px;padding:26px 16px 20px;text-align:center;transition:background .5s,color .5s;border:1px solid #e3e8ec;background:#fff}
 .result .cname{font-size:15px;font-weight:bold;opacity:.85}
@@ -51,8 +52,8 @@ footer{text-align:center;color:#8a9aa5;font-size:12.5px;line-height:2;padding:8p
 footer a{color:#536471}
 .hidden{display:none!important}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:60}
-#flash.go{animation:flashAnim .9s ease-out}
-@keyframes flashAnim{0%{opacity:0}18%{opacity:1}55%{opacity:.92}100%{opacity:0}}
+#flash.go{animation:flashAnim 1.6s ease-out}
+@keyframes flashAnim{0%{opacity:0}12%{opacity:1}70%{opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -64,7 +65,7 @@ footer a{color:#536471}
 
 <main class="wrap">
   <h1>色スキャン</h1>
-  <p class="lead">カメラで物をかざして「色を読む」を押すと、画面が光って色を読み取り、カラーコードを表示します。</p>
+  <p class="lead">画面側カメラ（インカメラ）の上に物をかざして「色を読む」を押すと、画面全体が光って物を照らし、色を読み取ってカラーコードを表示します。</p>
   <div class="badges">
     <span class="badge">登録不要</span>
     <span class="badge">無料</span>
@@ -75,16 +76,17 @@ footer a{color:#536471}
     <div class="stage" id="stage">
       <div class="placeholder" id="placeholder">
         <div>カメラを起動すると、ここに映像が映ります</div>
-        <div style="font-size:12.5px">読み取りたい物を画面の真ん中に合わせてください</div>
+        <div style="font-size:12.5px">読み取りたい物は、画面の上（インカメラの前）にかざしてください</div>
       </div>
       <video id="video" class="hidden" autoplay playsinline muted></video>
       <img id="photo" class="photo hidden" alt="選んだ写真">
       <div class="reticle hidden" id="reticle"></div>
-      <div class="reticle-label hidden" id="reticleLabel">この丸の中の色を読みます</div>
+      <div class="reticle-label hidden" id="reticleLabel">画面の上にかざしてね</div>
     </div>
     <div class="status" id="status"></div>
     <button class="pick" id="startBtn" type="button">カメラを起動</button>
     <button class="pick hidden" id="scanBtn" type="button">色を読む</button>
+    <button class="sub-btn hidden" id="switchBtn" type="button">背面カメラに切り替え</button>
     <label class="sub-btn" for="fileInput">写真を選んで色を読む</label>
     <input id="fileInput" type="file" accept="image/*" class="hidden">
     <p class="note" id="camNote">カメラ映像と写真はサーバーに送信されません。ブラウザの中だけで色を読み取っています。写真を選んだ場合は、色を知りたい場所をタップしてください。</p>
@@ -108,9 +110,9 @@ footer a{color:#536471}
   <section class="panel">
     <h2>使い方</h2>
     <ol class="howto">
-      <li>「カメラを起動」を押して、カメラの使用を許可する</li>
-      <li>色を知りたい物を、画面中央の丸の中に入れる</li>
-      <li>「色を読む」を押すと、画面が光って色を読み取る</li>
+      <li>「カメラを起動」を押して、カメラの使用を許可する（画面側カメラが開きます）</li>
+      <li>色を知りたい物を、画面の上にある丸の中に入れるようにかざす</li>
+      <li>「色を読む」を押すと、画面全体が白く光って物を照らし、色を読み取る</li>
       <li>カラーコードをコピーして、デザインや投稿に使う</li>
     </ol>
     <p class="note">光の当たり方で色は変わります。明るい場所で、物に近づけて読むと安定します。</p>
@@ -132,9 +134,11 @@ footer a{color:#536471}
 var $=function(id){return document.getElementById(id)};
 var video=$("video"),photo=$("photo"),placeholder=$("placeholder"),reticle=$("reticle"),reticleLabel=$("reticleLabel");
 var startBtn=$("startBtn"),scanBtn=$("scanBtn"),statusEl=$("status"),camNote=$("camNote");
-var stream=null,mode=null,current=null,history=[];
+var stream=null,mode=null,current=null,history=[],facing="user";
+var switchBtn=$("switchBtn");
+var RETICLE_X=0.5,RETICLE_Y=0.26;
 
-var shareText="スマホのカメラでかざすだけ。物の色を読み取ってカラーコードを表示する便利ツールを作りました。\n\n登録不要で、映像は端末内だけで処理されます。\n\nとかちゃんドットコム「色スキャン」\nhttps://st-0701.github.io/ST-GAMES-OFFICIAL/tools/color-scan/\n\n#便利ツール #ウェブツール";
+var shareText="スマホの画面側カメラに物をかざすだけ。画面が光って色を読み取り、カラーコードを表示する便利ツールを作りました。\n\n登録不要で、映像は端末内だけで処理されます。\n\nとかちゃんドットコム「色スキャン」\nhttps://st-0701.github.io/ST-GAMES-OFFICIAL/tools/color-scan/\n\n#便利ツール #ウェブツール";
 $("shareBtn").href="https://x.com/intent/post?text="+encodeURIComponent(shareText);
 
 function setStatus(t){statusEl.textContent=t||""}
@@ -234,41 +238,82 @@ function sampleAverage(source,sw,sh,cx,cy,radius){
   return {r:Math.round(r/n),g:Math.round(g/n),b:Math.round(b/n)};
 }
 
-function flashThen(cb){
+function flashOn(){
   var f=$("flash");
   f.classList.remove("go");
   void f.offsetWidth;
   f.classList.add("go");
-  setTimeout(cb,420);
+}
+function flashThen(cb){
+  flashOn();
+  setTimeout(cb,500);
+}
+
+// Map a point in the stage (fractions) to video frame pixels (object-fit:cover)
+function stageToVideo(fx,fy){
+  var vw=video.videoWidth,vh=video.videoHeight;
+  var rect=$("stage").getBoundingClientRect();
+  var scale=Math.max(rect.width/vw,rect.height/vh);
+  var offX=(rect.width-vw*scale)/2,offY=(rect.height-vh*scale)/2;
+  var ix=(fx*rect.width-offX)/scale;
+  var iy=(fy*rect.height-offY)/scale;
+  if(facing==="user")ix=vw-ix; // preview is mirrored
+  return {x:ix,y:iy};
+}
+function sampleReticle(){
+  var vw=video.videoWidth,vh=video.videoHeight;
+  var pt=stageToVideo(RETICLE_X,RETICLE_Y);
+  var radius=Math.max(8,Math.round(Math.min(vw,vh)*0.08));
+  var cx=Math.min(vw-radius-1,Math.max(radius,Math.round(pt.x)));
+  var cy=Math.min(vh-radius-1,Math.max(radius,Math.round(pt.y)));
+  return sampleAverage(video,vw,vh,cx,cy,radius);
+}
+// White screen light washes the color out; pull the lit reading back
+// toward the pre-flash reading to cancel part of the added light.
+function correctLit(before,lit){
+  if(!before)return lit;
+  function ch(b,l){var d=l-b;return Math.max(0,Math.min(255,Math.round(d>0?l-d*0.55:l)))}
+  return {r:ch(before.r,lit.r),g:ch(before.g,lit.g),b:ch(before.b,lit.b)};
 }
 
 scanBtn.addEventListener("click",function(){
   if(mode!=="camera"||!video.videoWidth)return;
   scanBtn.disabled=true;
+  switchBtn.disabled=true;
+  // 1st reading: before the screen lights up
+  var before=sampleReticle();
   setStatus("光らせています");
-  flashThen(function(){
-    setStatus("色を読んでいます");
-    var vw=video.videoWidth,vh=video.videoHeight;
-    var stage=$("stage").getBoundingClientRect();
-    // video is object-fit:cover in stage; center of stage maps to center of frame
-    var radius=Math.round(Math.min(vw,vh)*0.09);
-    var c=sampleAverage(video,vw,vh,Math.round(vw/2),Math.round(vh/2),Math.max(8,radius));
+  flashOn();
+  // 2nd reading: while the white screen is lighting the object.
+  // Sample a few times and average to ride out auto-exposure swings.
+  var samples=[];
+  [450,650,850].forEach(function(t){
     setTimeout(function(){
-      scanBtn.disabled=false;
-      if(c){showResult(c,true);setStatus("読み取り完了")}
-      else setStatus("読み取れませんでした。もう一度お試しください");
-    },450);
+      setStatus("色を読んでいます");
+      var c=sampleReticle();
+      if(c)samples.push(c);
+    },t);
   });
+  setTimeout(function(){
+    scanBtn.disabled=false;
+    switchBtn.disabled=false;
+    if(!samples.length){setStatus("読み取れませんでした。もう一度お試しください");return}
+    var lit={r:0,g:0,b:0};
+    samples.forEach(function(c){lit.r+=c.r;lit.g+=c.g;lit.b+=c.b});
+    lit={r:Math.round(lit.r/samples.length),g:Math.round(lit.g/samples.length),b:Math.round(lit.b/samples.length)};
+    showResult(correctLit(before,lit),true);
+    setStatus("読み取り完了");
+  },1150);
 });
 
-startBtn.addEventListener("click",function(){
+function startCamera(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     setStatus("このブラウザではカメラが使えません。写真を選んでください");
-    return;
+    return Promise.reject(new Error("no camera"));
   }
-  startBtn.disabled=true;
+  if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
   setStatus("カメラを起動しています");
-  navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false})
+  return navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false})
   .then(function(s){
     stream=s;
     video.srcObject=s;
@@ -279,15 +324,37 @@ startBtn.addEventListener("click",function(){
     placeholder.classList.add("hidden");
     photo.classList.add("hidden");
     video.classList.remove("hidden");
+    video.classList.toggle("mirror",facing==="user");
     reticle.classList.remove("hidden");
     reticleLabel.classList.remove("hidden");
     startBtn.classList.add("hidden");
     scanBtn.classList.remove("hidden");
-    setStatus("物を丸の中に入れて「色を読む」を押してください");
-  })
-  .catch(function(){
+    switchBtn.classList.remove("hidden");
+    switchBtn.textContent=facing==="user"?"背面カメラに切り替え":"画面側カメラに切り替え";
+    setStatus(facing==="user"
+      ?"物を画面の上の丸にかざして「色を読む」を押してください"
+      :"物を丸の中に入れて「色を読む」を押してください");
+  });
+}
+
+startBtn.addEventListener("click",function(){
+  startBtn.disabled=true;
+  startCamera().catch(function(){
     startBtn.disabled=false;
     setStatus("カメラを使えませんでした。下の「写真を選んで色を読む」をお試しください");
+  });
+});
+
+switchBtn.addEventListener("click",function(){
+  var prev=facing;
+  facing=facing==="user"?"environment":"user";
+  switchBtn.disabled=true;
+  startCamera()
+  .then(function(){switchBtn.disabled=false})
+  .catch(function(){
+    facing=prev;
+    startCamera().then(function(){switchBtn.disabled=false})
+    .catch(function(){switchBtn.disabled=false;setStatus("カメラを切り替えられませんでした")});
   });
 });
 
@@ -304,6 +371,7 @@ $("fileInput").addEventListener("change",function(e){
     reticle.classList.add("hidden");
     reticleLabel.classList.add("hidden");
     scanBtn.classList.add("hidden");
+    switchBtn.classList.add("hidden");
     startBtn.classList.remove("hidden");
     startBtn.disabled=false;
     setStatus("色を知りたい場所をタップしてください");
