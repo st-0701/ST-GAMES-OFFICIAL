@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>廊下の先の人 | とかちゃん.com</title>
+<meta name="description" content="暗い廊下の先の白い人影が、あなたのことを次々に言い当ててくる短いホラー風の仕掛け。情報は端末の中だけで処理されます。">
+<meta property="og:title" content="廊下の先の人 | とかちゃん.com">
+<meta property="og:description" content="時刻も、機種も、寝転んで見てることも。廊下の先の人影が言い当ててくる。">
+<meta property="og:type" content="website">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#050607;color:#e8e6df;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+body{min-height:100dvh;overflow-x:hidden}
+#scene{position:fixed;inset:0;overflow:hidden;background:#050607}
+.wall{position:absolute;top:0;bottom:0;width:38%;background:repeating-linear-gradient(180deg,#14171a 0 46px,#0c0e10 46px 48px),linear-gradient(90deg,#1a1e22,#070809)}
+.wall.l{left:0;transform:perspective(420px) rotateY(38deg);transform-origin:left center}
+.wall.r{right:0;transform:perspective(420px) rotateY(-38deg);transform-origin:right center}
+.ceil{position:absolute;top:0;left:18%;right:18%;height:26%;background:linear-gradient(180deg,#050607,#101315);transform:perspective(300px) rotateX(46deg);transform-origin:top center}
+.floor{position:absolute;bottom:0;left:8%;right:8%;height:34%;background:repeating-linear-gradient(90deg,#191c1e 0 34px,#0a0b0c 34px 36px),linear-gradient(0deg,#22262a,#08090a);transform:perspective(320px) rotateX(-52deg);transform-origin:bottom center}
+.door{position:absolute;top:22%;width:11%;height:46%;background:linear-gradient(180deg,#20242a,#0d0f12);border:1px solid #2c3138;opacity:.85}
+.door.d1{left:9%}.door.d2{right:9%}.door.d3{left:21%;top:30%;height:34%;width:7%}.door.d4{right:21%;top:30%;height:34%;width:7%}
+.light{position:absolute;top:9%;left:50%;width:46%;height:20%;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(220,230,240,.20),rgba(220,230,240,0) 70%);animation:flicker 7s infinite}
+@keyframes flicker{0%,92%,96%,100%{opacity:1}93%{opacity:.35}95%{opacity:.6}}
+#figure{position:absolute;left:50%;bottom:31%;width:74px;transform:translateX(-50%) scale(.55);opacity:.82;filter:blur(.6px) drop-shadow(0 0 14px rgba(240,244,248,.35));transition:transform 2.6s ease,opacity 2.6s ease,bottom 2.6s ease;animation:sway 5.2s ease-in-out infinite}
+@keyframes sway{0%,100%{margin-left:-3px}50%{margin-left:3px}}
+#vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 34%,rgba(0,0,0,.72) 78%,#000 100%);transition:opacity 2s}
+#darken{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.8s ease}
+main{position:relative;z-index:2;max-width:520px;margin:0 auto;padding:20px 18px calc(28px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.18em;color:#9aa0a3}
+header a{color:#c9cdd1;text-decoration:none}
+#progress{font-variant-numeric:tabular-nums}
+#stage{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding-top:44dvh}
+#speech{font-size:clamp(19px,5.4vw,24px);line-height:1.85;text-align:center;text-shadow:0 2px 14px #000;min-height:3.7em;display:flex;align-items:center;justify-content:center;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+#speech>span{display:inline}
+#speech .hit{color:#fff;font-weight:700}
+.glitch{animation:glitch .5s steps(2) 2}
+@keyframes glitch{0%{transform:translate(0)}25%{transform:translate(-2px,1px);text-shadow:2px 0 rgba(160,30,40,.8),-2px 0 rgba(60,120,160,.8)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,0);filter:blur(.7px)}100%{transform:translate(0)}}
+#panel{margin-top:16px;background:rgba(10,12,14,.78);border:1px solid rgba(220,225,230,.16);border-radius:14px;padding:16px;backdrop-filter:blur(4px)}
+#panel:empty{display:none}
+.note{font-size:13px;line-height:1.8;color:#b9bdc0;text-align:center;margin:0 0 12px;white-space:pre-line}
+.btn{display:block;width:100%;padding:15px 14px;margin:10px 0 0;border:1px solid rgba(230,235,240,.5);border-radius:999px;background:rgba(235,238,240,.07);color:#f2f1ec;font-size:16px;font-family:inherit;letter-spacing:.08em;cursor:pointer}
+.btn:active{background:rgba(235,238,240,.22)}
+.btn.primary{background:#e9e7df;color:#101214;font-weight:700}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:4px auto}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:34px;background:rgba(235,238,240,.06);border:1px solid rgba(220,225,230,.25);border-radius:12px;color:#eef0ee}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:4px auto}
+.playing{aspect-ratio:.72;background:#e8e6de;color:#191b1e;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+.playing small{font-size:15px;letter-spacing:.1em}
+.playing.red{color:#8e2432}
+.numgrid{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:6px 0 2px}
+.numgrid span{min-width:38px;text-align:center;padding:7px 4px;border:1px solid rgba(220,225,230,.22);border-radius:8px;font-size:15px;font-variant-numeric:tabular-nums}
+.tapzone{position:relative;height:190px;border:1px dashed rgba(220,225,230,.3);border-radius:14px;display:flex;align-items:center;justify-content:center;color:#aeb4b8;font-size:14px;cursor:pointer;overflow:hidden}
+.tapzone .mark{position:absolute;width:26px;height:26px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+input[type=number]{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(220,225,230,.35);background:rgba(0,0,0,.45);color:#fff;font-size:20px;text-align:center;font-family:inherit}
+.result-big{font-size:30px;text-align:center;line-height:1.6;margin:4px 0 8px}
+.reveal h3{font-size:16px;margin:18px 0 6px;color:#fff;letter-spacing:.06em}
+.reveal p{font-size:14px;line-height:1.9;color:#c4c8ca;margin:0}
+footer{margin-top:18px;text-align:center;font-size:11.5px;color:#7d8387;line-height:1.8}
+a.share{text-decoration:none;text-align:center}
+@media (max-height:640px){#stage{padding-top:36dvh}#speech{min-height:2.8em}}
+</style>
+</head>
+<body>
+<div id="scene" aria-hidden="true">
+  <div class="ceil"></div><div class="wall l"></div><div class="wall r"></div><div class="floor"></div>
+  <div class="door d1"></div><div class="door d2"></div><div class="door d3"></div><div class="door d4"></div>
+  <div class="light"></div>
+  <svg id="figure" viewBox="0 0 100 230">
+    <ellipse cx="50" cy="34" rx="17" ry="22" fill="#eef1f3"/>
+    <path d="M50 52 C34 58 30 84 31 118 L34 196 L43 196 L47 132 L53 132 L57 196 L66 196 L69 118 C70 84 66 58 50 52 Z" fill="#e6eaed"/>
+    <path d="M32 70 C22 96 20 126 23 152 L30 150 C29 124 31 98 37 78 Z" fill="#dde3e7"/>
+    <path d="M68 70 C78 96 80 126 77 152 L70 150 C71 124 69 98 63 78 Z" fill="#dde3e7"/>
+    <ellipse cx="43" cy="33" rx="2.6" ry="4.2" fill="#0a0b0c"/>
+    <ellipse cx="57" cy="33" rx="2.6" ry="4.2" fill="#0a0b0c"/>
+  </svg>
+  <div id="vignette"></div><div id="darken"></div>
+</div>
+<main>
+  <header><a href="../">とかちゃん.com</a><span id="progress"></span></header>
+  <div id="stage">
+    <div id="speech"></div>
+    <div id="panel"></div>
+  </div>
+  <footer>情報はこの端末の中だけで処理されます。どこにも送信されません。</footer>
+</main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const speech=$("#speech"),panel=$("#panel"),figure=$("#figure"),darken=$("#darken"),progress=$("#progress");
+const URL_SELF="https://st-0701.github.io/ST-GAMES-OFFICIAL/mirareteru/";
+let hits=0,total=0,stepNo=0;
+const TOTAL_STEPS=9;
+function approach(n){
+  const t=Math.min(n,TOTAL_STEPS)/TOTAL_STEPS;
+  const scale=.55+t*1.55;
+  figure.style.transform="translateX(-50%) scale("+scale.toFixed(2)+")";
+  figure.style.bottom=(31-t*17)+"%";
+  figure.style.opacity=(.82+t*.18).toFixed(2);
+  $("#vignette").style.opacity=(1-t*.25).toFixed(2);
+}
+function say(text,glitchIt){
+  speech.innerHTML="<div>"+text+"</div>";
+  speech.classList.remove("glitch");void speech.offsetWidth;
+  if(glitchIt)speech.classList.add("glitch");
+}
+function setPanel(html){panel.innerHTML=html;}
+function btn(label,cls){return '<button type="button" class="btn '+(cls||"")+'">'+label+'</button>';}
+function waitBtn(label){
+  return new Promise(res=>{
+    setPanel(btn(label||"……進む"));
+    panel.querySelector("button").addEventListener("click",()=>{setPanel("");res();},{once:true});
+  });
+}
+function choiceBtns(options){
+  return new Promise(res=>{
+    setPanel('<div class="row">'+options.map(o=>btn(o)).join("")+"</div>");
+    panel.querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>{setPanel("");res(i);},{once:true}));
+  });
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function markStep(){stepNo++;progress.textContent=stepNo+" / "+TOTAL_STEPS;approach(stepNo);}
+
+/* ---------- 端末推測 ---------- */
+function deviceGuess(){
+  const ua=navigator.userAgent||"";
+  const w=Math.min(screen.width,screen.height),h=Math.max(screen.width,screen.height);
+  const dpr=window.devicePixelRatio||1;
+  const key=w+"x"+h+"@"+dpr;
+  const iphoneMap={
+    "320x568@2":["iPhone SE（第1世代）","iPhone 5s"],
+    "375x667@2":["iPhone SE（第2・第3世代）","iPhone 8","iPhone 7","iPhone 6s"],
+    "414x736@3":["iPhone 8 Plus","iPhone 7 Plus","iPhone 6s Plus"],
+    "375x812@3":["iPhone X","iPhone XS","iPhone 11 Pro"],
+    "414x896@2":["iPhone XR","iPhone 11"],
+    "414x896@3":["iPhone XS Max","iPhone 11 Pro Max"],
+    "390x844@3":["iPhone 12","iPhone 12 Pro","iPhone 13","iPhone 13 Pro","iPhone 14","iPhone 16e"],
+    "428x926@3":["iPhone 12 Pro Max","iPhone 13 Pro Max","iPhone 14 Plus"],
+    "393x852@3":["iPhone 14 Pro","iPhone 15","iPhone 15 Pro","iPhone 16"],
+    "430x932@3":["iPhone 14 Pro Max","iPhone 15 Plus","iPhone 15 Pro Max","iPhone 16 Plus"],
+    "402x874@3":["iPhone 16 Pro","iPhone 17","iPhone 17 Pro"],
+    "440x956@3":["iPhone 16 Pro Max","iPhone 17 Pro Max"],
+    "420x912@3":["iPhone Air"],
+    "360x780@3":["iPhone 12 mini","iPhone 13 mini"]
+  };
+  const ipad=/iPad/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(/iPhone/.test(ua)){
+    const cands=iphoneMap[key];
+    if(cands)return{kind:"iPhone",text:"その手の中にあるのは……\n<span class=\"hit\">"+cands.join("、")+"</span>\nのどれかだね。画面の大きさで分かるよ。"};
+    return{kind:"iPhone",text:"その手の中にあるのは……\n<span class=\"hit\">iPhone</span> だね。\n世代までは、もう少し近づかないと。"};
+  }
+  if(ipad)return{kind:"iPad",text:"大きな画面だね。\n<span class=\"hit\">iPad</span> で見てるでしょう。"};
+  if(/Android/.test(ua)){
+    const m=ua.match(/;\s*([^;)]+?)\s+Build\//);
+    const model=m?m[1].trim():"";
+    if(model&&!/^Android/i.test(model))return{kind:"Android",text:"その端末は……\n<span class=\"hit\">"+model.replace(/</g,"&lt;")+"</span>\nAndroidだね。名乗りを上げてるよ。"};
+    return{kind:"Android",text:"その手の中にあるのは……\n<span class=\"hit\">Android</span> だね。"};
+  }
+  return{kind:"PC",text:"大きな画面の向こうからだね。\n<span class=\"hit\">パソコン</span> で見てるでしょう。"};
+}
+function postureText(){
+  const portrait=window.innerHeight>=window.innerWidth;
+  const dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return (portrait?"画面は縦向き":"画面は横向き")+"で、"+(dark?"暗い表示（ダークモード）":"明るい表示")+"にしてるね。";
+}
+/* 傾きセンサー: beta=前後の傾き。寝転んで顔の上に掲げると beta が 0 付近〜負になる */
+function readTilt(){
+  return new Promise(res=>{
+    let done=false;const samples=[];
+    const handler=e=>{
+      if(e.beta===null||e.beta===undefined)return;
+      samples.push({beta:e.beta,gamma:e.gamma||0});
+      if(samples.length>=6&&!done){done=true;window.removeEventListener("deviceorientation",handler);res(samples);}
+    };
+    window.addEventListener("deviceorientation",handler);
+    setTimeout(()=>{if(!done){done=true;window.removeEventListener("deviceorientation",handler);res(samples.length?samples:null);}},2600);
+  });
+}
+async function tiltStep(){
+  markStep();
+  const DOE=window.DeviceOrientationEvent;
+  const isTouch=navigator.maxTouchPoints>0;
+  if(!DOE||!isTouch){
+    say(postureText()+"\n……それくらいは、見える。");
+    total++;hits++;
+    await waitBtn("……進む");return;
+  }
+  say("ねえ。いま、どんな姿勢で見てる？\n確かめてもいい？");
+  const c=await choiceBtns(["確かめていいよ","やめておく"]);
+  if(c===1){
+    say("……そう。じゃあ、聞かなかったことにする。");
+    await waitBtn("……進む");return; /* この項目は数えない */
+  }
+  let granted=true;
+  if(typeof DOE.requestPermission==="function"){
+    try{granted=(await DOE.requestPermission())==="granted";}catch(e){granted=false;}
+  }
+  if(!granted){
+    say("……許可してくれないんだ。\nじゃあ、この話はなし。");
+    await waitBtn("……進む");return; /* この項目は数えない */
+  }
+  say("動かないでね。\n……見てるから。");
+  const samples=await readTilt();
+  if(!samples){
+    say(postureText()+"\n……それくらいは、見える。");
+    total++;hits++;
+    await waitBtn("……進む");return;
+  }
+  const beta=samples.reduce((a,s)=>a+s.beta,0)/samples.length;
+  const gamma=samples.reduce((a,s)=>a+Math.abs(s.gamma),0)/samples.length;
+  const portrait=window.innerHeight>=window.innerWidth;
+  let guess;
+  if(beta<32)guess="寝転んで、顔の上に掲げて見てるでしょう。\n落とさないでね。";
+  else if(beta<58)guess="少し寝そべって、斜めに構えてるね。\nくつろいでる姿勢だ。";
+  else if(beta>125)guess="画面がだいぶ倒れてる。\nうつ伏せか、真上を向いてるね。";
+  else guess="座って、まっすぐ構えて見てるね。";
+  const side=gamma>38?"\nそれに、横向きに倒してる。バレてるよ。":(!portrait?"\n画面も横向きだね。":"");
+  say("<span class=\"hit\">"+guess+"</span>"+side+"\n"+postureText());
+  total++;
+  const ok=await choiceBtns(["当たってる","ちがう"]);
+  if(ok===0)hits++;
+  else say("……はずれた。\nでも、近づいてはいる。"),await waitBtn("……進む");
+}
+
+/* ---------- カード当て ---------- */
+async function cardStep(){
+  markStep();
+  const setA=[["A","♠",0],["K","♥",1],["Q","♦",1],["J","♣",0],["10","♠",0],["9","♥",1]];
+  const setB=[["K","♦",1],["Q","♣",0],["J","♥",1],["10","♦",1],["9","♠",0]];
+  const render=set=>'<div class="cards">'+set.map(c=>'<div class="playing'+(c[2]?" red":"")+'"><small>'+c[0]+'</small>'+c[1]+"</div>").join("")+"</div>";
+  say("カードを6枚出すよ。\n1枚だけ、心の中で決めて。\n声に出しちゃだめ。");
+  setPanel(render(setA)+btn("決めた"));
+  await new Promise(res=>panel.querySelector("button").addEventListener("click",res,{once:true}));
+  say("……分かった。\nあなたのカードだけ、消しておいた。",true);
+  setPanel(render(setB)+btn("……ほんとだ"));
+  await new Promise(res=>panel.querySelector("button").addEventListener("click",res,{once:true}));
+  setPanel("");total++;hits++;
+}
+
+/* ---------- 迷い時間 ---------- */
+async function hesitationStep(){
+  markStep();
+  say("次は、合図が出たらすぐ押して。\n……まだだよ。");
+  setPanel('<p class="note">合図を待ってね</p>');
+  await sleep(1400+Math.random()*1600);
+  const t0=performance.now();
+  say("いま。");
+  setPanel(btn("押す","primary"));
+  await new Promise(res=>panel.querySelector("button").addEventListener("click",res,{once:true}));
+  const ms=Math.round(performance.now()-t0);
+  setPanel("");
+  let comment;
+  if(ms<420)comment="迷いがないね。決めたら早い人だ。";
+  else if(ms<800)comment="少しだけ、ためらったね。慎重な人だ。";
+  else if(ms<1500)comment="だいぶ迷ったね。考えてから動く人だ。";
+  else comment="ずいぶん待たせたね。……怖かった？";
+  say("押すまで <span class=\"hit\">"+ms+"ミリ秒</span>。\n"+comment);
+  total++;hits++;
+  await waitBtn("……進む");
+}
+
+/* ---------- 持ち方推測 ---------- */
+async function handStep(){
+  markStep();
+  say("この枠の中、好きなところを\n指で触ってみて。");
+  setPanel('<div class="tapzone" id="tapzone">どこでもいいよ</div>');
+  const zone=$("#tapzone");
+  const pos=await new Promise(res=>{
+    zone.addEventListener("pointerdown",e=>{
+      const r=zone.getBoundingClientRect();
+      const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      const mark=document.createElement("div");mark.className="mark";
+      mark.style.left=(x*100)+"%";mark.style.top=(y*100)+"%";zone.appendChild(mark);
+      setTimeout(()=>res({x:x,y:y}),450);
+    },{once:true});
+  });
+  setPanel("");
+  let guess;
+  if(pos.x>0.58)guess="右手で持って、右の親指で触ってるね。";
+  else if(pos.x<0.42)guess="左手で持って、左の親指で触ってるね。";
+  else guess="両手で持って、真ん中を触ってるね。";
+  say("<span class=\"hit\">"+guess+"</span>\n触る場所で、手つきが分かる。");
+  total++;
+  const ok=await choiceBtns(["当たってる","ちがう"]);
+  if(ok===0)hits++;
+  else{say("……はずれた。\nでも、手の温もりは伝わったよ。");await waitBtn("……進む");}
+}
+
+/* ---------- 二進数カード（年齢・誕生日共通） ---------- */
+function binaryCards(max){
+  const bits=[];let v=1;
+  while(v<=max){bits.push(v);v*=2;}
+  return bits.map(b=>{
+    const nums=[];for(let n=1;n<=max;n++)if(n&b)nums.push(n);
+    return{bit:b,nums:nums};
+  });
+}
+async function askBinary(max,label){
+  let sum=0;
+  const cards=binaryCards(max);
+  for(let i=0;i<cards.length;i++){
+    say(label+"（"+(i+1)+" / "+cards.length+"）");
+    setPanel('<div class="numgrid">'+cards[i].nums.map(n=>"<span>"+n+"</span>").join("")+'</div><div class="row">'+btn("ある")+btn("ない")+"</div>");
+    const ans=await new Promise(res=>{
+      const bs=panel.querySelectorAll("button");
+      bs[0].addEventListener("click",()=>res(true),{once:true});
+      bs[1].addEventListener("click",()=>res(false),{once:true});
+    });
+    if(ans)sum+=cards[i].bit;
+  }
+  setPanel("");return sum;
+}
+async function ageStep(){
+  markStep();
+  say("年齢を当てようか。\n数字の表を出すから、\n自分の年齢がある表だけ「ある」と答えて。");
+  await waitBtn("わかった");
+  const age=await askBinary(99,"この中に、あなたの年齢はある？");
+  if(age===0||age>99){
+    say("……答えが合わない。\nはぐらかしたね。");
+    total++;await waitBtn("……進む");return;
+  }
+  say("あなたの年齢は……\n<span class=\"hit\">"+age+"歳</span>。",true);
+  total++;
+  const ok=await choiceBtns(["当たってる","ちがう"]);
+  if(ok===0)hits++;
+  else{say("……はずれた。\n嘘をついたのは、どっちかな。");await waitBtn("……進む");}
+}
+
+/* ---------- 3x3 移動トリック ---------- */
+async function gridStep(){
+  markStep();
+  const syms=["●","▲","■","◆","★","☾","✚","⬟","⬢"];
+  say("9つの記号を出すよ。\n好きなマスを1つ、心の中で決めて。\nそこに立ってると思って。");
+  setPanel('<div class="grid3">'+syms.map(s=>'<div class="cell">'+s+"</div>").join("")+"</div>"+btn("決めた"));
+  await new Promise(res=>panel.querySelector("button").addEventListener("click",res,{once:true}));
+  const moves=[
+    "まず、右へ1マス。\n端にいて動けないなら、そのまま。",
+    "次に、下へ1マス。\n端なら、そのまま。",
+    "もう一度、右へ1マス。",
+    "もう一度、下へ1マス。",
+    "今度は、左へ1マス。",
+    "最後に、上へ1マス。"
+  ];
+  for(const m of moves){
+    say(m);
+    setPanel('<div class="grid3">'+syms.map(s=>'<div class="cell">'+s+"</div>").join("")+"</div>"+btn("動いた"));
+    await new Promise(res=>panel.querySelector("button").addEventListener("click",res,{once:true}));
+  }
+  say("いま、あなたが立っているのは……\n<span class=\"hit\">真ん中の ★</span> のマス。",true);
+  setPanel('<div class="grid3">'+syms.map((s,i)=>'<div class="cell"'+(i===4?' style="border-color:#fff;background:rgba(255,255,255,.16)"':"")+">"+s+"</div>").join("")+"</div>"+btn("……当たってる"));
+  await new Promise(res=>panel.querySelector("button").addEventListener("click",res,{once:true}));
+  setPanel("");total++;hits++;
+}
+
+/* ---------- 誕生日 ---------- */
+async function birthdayStep(){
+  markStep();
+  say("最後に、誕生日。\nまず生まれた年だけ教えて。\nそれ以外は当ててみせる。");
+  setPanel('<input type="number" id="year" inputmode="numeric" placeholder="例: 2012" min="1900" max="2100">'+btn("これ","primary"));
+  const year=await new Promise(res=>{
+    panel.querySelector("button").addEventListener("click",()=>{
+      const v=parseInt($("#year").value,10);res(isNaN(v)?null:v);
+    },{once:true});
+  });
+  if(!year||year<1900||year>new Date().getFullYear()){
+    say("……年を教えてくれないなら、\nここまでだね。");
+    total++;await waitBtn("……進む");return;
+  }
+  say("じゃあ、生まれた「月」の表だよ。\n自分の月がある表だけ「ある」と答えて。");
+  await waitBtn("わかった");
+  const month=await askBinary(12,"この中に、生まれた月はある？");
+  say("次は「日」の表。");
+  await waitBtn("わかった");
+  const day=await askBinary(31,"この中に、生まれた日はある？");
+  const date=new Date(year,month-1,day);
+  if(month<1||month>12||day<1||day>31||date.getMonth()!==month-1||date.getDate()!==day){
+    say("……その日付は、存在しない。\nはぐらかしたね。");
+    total++;await waitBtn("……進む");return;
+  }
+  const wd=["日","月","火","水","木","金","土"][date.getDay()];
+  const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const lived=Math.floor((today-date)/86400000);
+  let next=new Date(now.getFullYear(),month-1,day);
+  if(next<today)next=new Date(now.getFullYear()+1,month-1,day);
+  const until=Math.round((next-today)/86400000);
+  say("あなたの誕生日は……\n<span class=\"hit\">"+month+"月"+day+"日</span>。\n"+year+"年のその日は<span class=\"hit\">"+wd+"曜日</span>で、\n生まれてから今日で<span class=\"hit\">"+lived.toLocaleString()+"日目</span>。\n次の誕生日まで、あと"+(until===0?"今日だね。おめでとう":until+"日")+"。",true);
+  total++;
+  const ok=await choiceBtns(["当たってる","ちがう"]);
+  if(ok===0)hits++;
+  else{say("……はずれた。\nでも、覚えておくよ。");await waitBtn("……進む");}
+}
+
+/* ---------- 結果と種明かし ---------- */
+async function resultStep(){
+  progress.textContent="";
+  darken.style.opacity="1";
+  await sleep(1900);
+  figure.style.opacity="0";
+  say("……もう、目の前だよ。");
+  await sleep(1400);
+  darken.style.opacity=".88";
+  const shareText="廊下の先の人影に、"+total+"個中"+hits+"個当てられた。機種も、寝転んで見てることもバレた。\nとかちゃんドットコム「廊下の先の人」\n"+URL_SELF;
+  const shareUrl="https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText);
+  say("");
+  setPanel(
+    '<div class="result-big">'+total+"個中 "+hits+"個<br>当てられた</div>"+
+    '<p class="note">廊下の先の人は、もういない。\n……たぶん。</p>'+
+    '<a class="btn primary share" href="'+shareUrl+'" target="_blank" rel="noopener">Xで結果をポスト</a>'+
+    btn("種明かしを見る")+
+    btn("もう一度、廊下へ")
+  );
+  const bs=panel.querySelectorAll("button");
+  bs[0].addEventListener("click",reveal,{once:true});
+  bs[1].addEventListener("click",()=>location.reload(),{once:true});
+}
+function reveal(){
+  darken.style.opacity=".93";
+  say("種明かし");
+  setPanel('<div class="reveal">'+
+    "<h3>時刻と曜日</h3><p>あなたの端末の時計をそのまま読んでいるだけ。サーバーには何も送っていない。</p>"+
+    "<h3>機種の推測</h3><p>画面の論理サイズと解像度（ピクセル比）の組み合わせから、候補を絞っている。同じ画面サイズの機種は区別できないので、候補を並べて表示している。Androidは端末が名乗る機種名が読める場合がある。</p>"+
+    "<h3>姿勢と傾き</h3><p>許可をもらった場合だけ、傾きセンサー（DeviceOrientation）の値を見ている。寝転んで顔の上に掲げると前後の傾きが小さくなるので、それで判定している。許可しなければこの項目は飛ばされる。画面の向きとダークモードも端末の設定を読んでいるだけ。</p>"+
+    "<h3>カード当て</h3><p>2枚目の画面では、全部のカードが別のカードにすり替わっている。あなたのカードだけが消えたように見えるけど、実は6枚とも違う。</p>"+
+    "<h3>迷い時間</h3><p>合図が出てからボタンを押すまでの時間を測って、短い・長いなりの性格っぽい一言を返している。誰にでも当てはまる言い方にしてある。</p>"+
+    "<h3>持ち方</h3><p>触った位置が右寄りか左寄りかで推測しているだけ。外れることもある。</p>"+
+    "<h3>年齢と誕生日（二進数）</h3><p>数字の表は1・2・4・8・16…の組ごとに作られていて、「ある」と答えた表の先頭の数を足すと、元の数になる仕組み。生まれた曜日と日数は、年と月日からカレンダー計算している。</p>"+
+    "<h3>記号のマス移動</h3><p>右・下・右・下と進むと、どこから始めても右下の角に着く。そこから左・上と戻れば必ず真ん中。だから最初にどこを選んでも、最後は真ん中の★になる。</p>"+
+    "<h3>情報の扱い</h3><p>このページは全部この端末の中だけで動いている。時刻も機種も傾きも誕生日も、どこにも送信・保存されていない。閉じれば消える。</p>"+
+    "</div>"+btn("もう一度、廊下へ","primary")+'<a class="btn share" href="../">とかちゃん.comへ戻る</a>');
+  panel.querySelector("button").addEventListener("click",()=>location.reload(),{once:true});
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ---------- 本編 ---------- */
+async function main(){
+  approach(0);
+  say("……ねえ。\n廊下の先から、ずっと見てるよ。");
+  setPanel('<p class="note">短い仕掛けです。急な大きな音や、飛び出す映像はありません。\n情報は端末の中だけで処理され、送信されません。</p>'+btn("廊下へ進む","primary"));
+  await new Promise(res=>panel.querySelector("button").addEventListener("click",res,{once:true}));
+  setPanel("");
+
+  /* 1 時刻 */
+  markStep();
+  const now=new Date();
+  const wd=["日","月","火","水","木","金","土"][now.getDay()];
+  const hh=now.getHours(),mm=String(now.getMinutes()).padStart(2,"0");
+  const late=(hh>=23||hh<4)?"\nこんな時間に起きてるんだね。":(hh<7?"\n早起きだね。":"");
+  say("いまは <span class=\"hit\">"+wd+"曜日の "+hh+":"+mm+"</span>。"+late+"\n時計を見なくても、分かるよ。");
+  total++;hits++;
+  await waitBtn("……進む");
+
+  /* 2 機種 */
+  markStep();
+  const dev=deviceGuess();
+  say(dev.text);
+  total++;
+  const okDev=await choiceBtns(["当たってる","ちがう"]);
+  if(okDev===0)hits++;
+  else{say("……はずれた。\nでも、画面の向こうにいるのは確かだね。");await waitBtn("……進む");}
+
+  /* 3 姿勢・傾き */
+  await tiltStep();
+
+  /* 4 カード */
+  await cardStep();
+  /* 5 迷い */
+  await hesitationStep();
+  /* 6 持ち方 */
+  await handStep();
+  /* 7 年齢 */
+  await ageStep();
+  /* 8 グリッド */
+  await gridStep();
+  /* 9 誕生日 */
+  await birthdayStep();
+
+  await resultStep();
+}
+main();
+</script>
+</body>
+</html>
