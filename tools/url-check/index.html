@@ -366,24 +366,48 @@ function parseHost(raw) {
   if (!/^https?:\/\//i.test(n)) n = "https://" + n;
   try { return new URL(n).hostname.toLowerCase().replace(/\.$/, ""); } catch (e) { return ""; }
 }
+// 運営が実際に開いて確認済みの詐欺ドメイン（DBの確認状態が返るまでの控え。
+// 確認ルール：ダウンロード・インストール・個人情報入力・ログイン禁止、画面内容だけで判断）
+const VERIFIED_SCAM = {
+  "fnograte.com": "Epic/Fortnite公式を装い、無料スキンやV-Bucksを餌にEpicアカウント連携・ログインへ誘導するページを確認（2026-12-31）"
+};
 async function fetchReportCount(domain) {
   const line = document.getElementById("reportCountLine");
   line.style.display = "none";
   if (!domain) return;
+  let count = 0, confirmed = 0, okCount = 0, note = "";
   try {
-    const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/url_report_count", {
+    const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/url_report_status", {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + SUPABASE_PUBLISHABLE_KEY },
       body: JSON.stringify({ target_domain: domain }),
       signal: AbortSignal.timeout(8000)
     });
-    if (!res.ok) return;
-    const count = await res.json();
-    if (typeof count === "number" && count > 0) {
-      line.textContent = "みんなからの報告：" + count + "件。このドメインは詐欺として報告されています。内容は運営が確認中です。";
-      line.style.display = "block";
+    if (res.ok) {
+      const s = await res.json();
+      count = s.count || 0; confirmed = s.confirmed || 0; okCount = s.ok || 0; note = s.note || "";
+    } else {
+      // 確認状態RPCがまだ無い場合は件数だけ取る
+      const res2 = await fetch(SUPABASE_URL + "/rest/v1/rpc/url_report_count", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({ target_domain: domain }),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (res2.ok) { const c = await res2.json(); if (typeof c === "number") count = c; }
     }
   } catch (e) { /* 件数が取れなくても判定は続ける */ }
+  if (VERIFIED_SCAM[domain] && confirmed === 0) { confirmed = Math.max(confirmed, 1); note = note || VERIFIED_SCAM[domain]; count = Math.max(count, 1); }
+  if (confirmed > 0) {
+    line.textContent = "運営確認済み：詐欺サイトです。みんなからの報告：" + count + "件。" + (note ? "確認内容：" + note : "");
+    line.style.display = "block";
+  } else if (count > 0 && okCount >= count) {
+    line.textContent = "みんなからの報告：" + count + "件。運営が確認した範囲では、詐欺の兆候は見つかりませんでした。";
+    line.style.display = "block";
+  } else if (count > 0) {
+    line.textContent = "みんなからの報告：" + count + "件。このドメインは詐欺として報告されています。内容は未確認です。";
+    line.style.display = "block";
+  }
 }
 async function submitReport(suffix) {
   suffix = suffix || "";
