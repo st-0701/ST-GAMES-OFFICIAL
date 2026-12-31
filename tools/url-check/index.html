@@ -132,7 +132,7 @@ footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-heigh
     <textarea id="reportComment" maxlength="500" placeholder="例：DMで送られてきて、ログイン画面が出ました"></textarea>
     <button class="report-btn" id="reportBtn" type="button">報告を送信する</button>
     <p class="report-msg" id="reportMsg" role="status"></p>
-    <p class="google-report">Googleにも直接報告できます：<a href="https://safebrowsing.google.com/safebrowsing/report_phish/?hl=ja" target="_blank" rel="noopener">Google公式の報告ページ</a></p>
+    <p class="google-report">Googleにも直接報告できます：<a class="google-report-link" href="https://safebrowsing.google.com/safebrowsing/report_phish/?hl=ja" target="_blank" rel="noopener noreferrer">Google公式の報告ページ</a></p>
   </div>
 
   <div class="panel">
@@ -165,7 +165,7 @@ footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-heigh
     <textarea id="reportComment2" maxlength="500" placeholder="例：DMで送られてきて、ログイン画面が出ました"></textarea>
     <button class="report-btn" id="reportBtn2" type="button">報告を送信する</button>
     <p class="report-msg" id="reportMsg2" role="status"></p>
-    <p class="google-report">Googleにも直接報告できます：<a href="https://safebrowsing.google.com/safebrowsing/report_phish/?hl=ja" target="_blank" rel="noopener">Google公式の報告ページ</a></p>
+    <p class="google-report">Googleにも直接報告できます：<a class="google-report-link" href="https://safebrowsing.google.com/safebrowsing/report_phish/?hl=ja" target="_blank" rel="noopener noreferrer">Google公式の報告ページ</a></p>
   </div>
 
   <a class="share" id="shareBtn" href="#" target="_blank" rel="noopener">Xでシェアする</a>
@@ -419,15 +419,27 @@ async function submitReport(suffix) {
     btn.disabled = false; btn.textContent = "報告を送信する";
   }
 }
+
+const GOOGLE_REPORT_BASE = "https://safebrowsing.google.com/safebrowsing/report_phish/?hl=ja";
+function updateGoogleReportLinks(url) {
+  const valid = url && isUrlLike(url.trim());
+  const href = valid ? GOOGLE_REPORT_BASE + "&url=" + encodeURIComponent(url.trim()) : GOOGLE_REPORT_BASE;
+  document.querySelectorAll(".google-report-link").forEach(a => {
+    a.href = href;
+    a.textContent = valid ? "Google公式の報告ページ（URL入力済みで開きます）" : "Google公式の報告ページ";
+  });
+}
+document.getElementById("reportUrl2").addEventListener("input", e => updateGoogleReportLinks(e.target.value));
 function checkUrl() {
   checkUrlInner();
   const raw = document.getElementById("urlInput").value.trim();
   const line = document.getElementById("lookupLine");
   const panel = document.getElementById("reportPanel");
-  if (!raw || !isUrlLike(raw)) { line.style.display = "none"; panel.style.display = "none"; document.getElementById("reportCountLine").style.display = "none"; currentReport = { url: "", domain: "" }; return; }
+  if (!raw || !isUrlLike(raw)) { line.style.display = "none"; panel.style.display = "none"; document.getElementById("reportCountLine").style.display = "none"; currentReport = { url: "", domain: "" }; updateGoogleReportLinks(""); return; }
   currentReport = { url: raw, domain: parseHost(raw) };
   document.getElementById("reportUrl").value = raw;
   document.getElementById("reportUrl2").value = raw;
+  updateGoogleReportLinks(raw);
   const btn = document.getElementById("reportBtn");
   btn.disabled = false; btn.textContent = "報告を送信する";
   const msg = document.getElementById("reportMsg");
