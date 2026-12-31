@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>URL公式チェック｜とかちゃん.com</title>
-<meta name="description" content="貼ったURLが公式ドメインかどうか判定する無料ツール。偽サイト・短縮URL・見た目そっくりの偽装も警告。登録不要、判定はブラウザ内だけ。">
+<meta name="description" content="貼ったURLが公式ドメインと一致するか判定する無料ツール。偽装パターン・短縮URL・見た目そっくりのドメインも警告。登録不要、判定はブラウザ内だけ。">
 <meta property="og:title" content="URL公式チェック">
-<meta property="og:description" content="そのURL、本物の公式？貼るだけで判定。偽装パターンも警告します。登録不要・無料。">
+<meta property="og:description" content="そのURL、公式ドメインと一致する？貼るだけで判定。偽装パターンも警告します。登録不要・無料。">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#f4f6f8;color:#0f1419;font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
@@ -33,6 +33,9 @@ h1{font-size:22px;margin:4px 0 6px;line-height:1.4}
 .result .verdict{font-size:20px;font-weight:800;margin:0 0 8px;line-height:1.4}
 .result .reason{font-size:14px;line-height:1.8;margin:0}
 .result .host{font-size:13px;margin:10px 0 0;word-break:break-all;opacity:.85}
+.result .caution{font-size:14.5px;font-weight:800;line-height:1.7;margin:14px 0 0;background:rgba(255,255,255,.65);border:1.5px solid currentColor;border-radius:12px;padding:12px 14px}
+.report{font-size:13.5px;line-height:1.8;color:#33414b;margin:12px 2px 0}
+.report a{color:#0a2450;font-weight:bold}
 .result-safe{background:#e8f7ee;border-color:#1d9e57;color:#0c4d2a}
 .result-warn{background:#fff6e0;border-color:#e0a800;color:#5c4300}
 .result-danger{background:#fdecec;border-color:#d92d20;color:#7a120c}
@@ -49,7 +52,7 @@ footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-heigh
 </header>
 <div class="wrap">
   <h1>URL公式チェック</h1>
-  <p class="lead">「無料でV-Bucks」「アカウントが停止されます」みたいなリンク、本物の公式かどうか貼るだけで判定します。公式名をかたった偽装パターンも見抜きます。</p>
+  <p class="lead">「無料でV-Bucks」「アカウントが停止されます」みたいなリンクが、公式ドメインと一致するか貼るだけで判定します。公式名をかたった偽装パターンも警告します。判定するのはドメインだけで、ページの中身までは見ていません。</p>
   <div class="badges"><span class="badge">登録不要</span><span class="badge">無料</span><span class="badge">判定はブラウザ内だけ・送信なし</span></div>
 
   <div class="panel">
@@ -68,16 +71,18 @@ footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-heigh
     <p class="verdict" id="verdict"></p>
     <p class="reason" id="reason"></p>
     <p class="host" id="hostLine"></p>
+    <p class="caution">ページの中身までは保証しません。公式ドメインでも、投稿コンテンツやリンク先が詐欺の場合があります。</p>
   </div>
 
   <div class="panel">
     <h2>判定の見方</h2>
     <ul class="how">
-      <li><b>緑「公式ドメイン」</b>：登録済みの公式ドメインと一致。ただし公式ドメインでも、乗っ取られたページや怪しい入力欄には注意。</li>
+      <li><b>緑「公式ドメインと一致」</b>：登録済みの公式ドメインと一致した、という意味です。ページの中身が安全という保証ではありません。投稿コンテンツやリンク先が詐欺の場合もあります。</li>
       <li><b>黄「要確認」</b>：公式リストにない、または短縮URLで中身が見えない。知らないサイトが全部悪いわけではないので、パスワードやカード番号を入れる前に一呼吸。</li>
-      <li><b>赤「危険」</b>：公式名をかたった偽装パターン。パスワードやカード番号は絶対に入れないで。</li>
+      <li><b>赤「偽装の可能性」</b>：公式名をかたったパターンに当てはまります。理由を確認して、パスワードやカード番号の入力は避けてください。</li>
     </ul>
     <p class="note">判定はこの端末のブラウザ内だけで行い、入力したURLをどこにも送信しません。公式リストは主要サービス中心で、すべての公式サイトを網羅しているわけではありません。</p>
+    <p class="report">判定がおかしいと思ったら教えてください：<a href="mailto:stgames-official@muse.ai?subject=%E3%83%84%E3%83%BC%E3%83%AB%E3%81%AE%E5%88%A4%E5%AE%9A%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6">stgames-official@muse.ai</a></p>
   </div>
 
   <a class="share" id="shareBtn" href="#" target="_blank" rel="noopener">Xでシェアする</a>
@@ -145,28 +150,28 @@ function checkUrl() {
   }
   if (matched) {
     if (parsed.protocol === "http:") {
-      show("warn", "公式ドメインですが暗号化されていません", matched.name + " の公式ドメインですが、http:// なので通信が暗号化されていません。パスワード入力は https:// のページで。", host);
+      show("warn", "公式ドメインと一致しますが、暗号化されていません", matched.name + " の公式ドメインと一致しましたが、http:// なので通信が暗号化されていません。パスワード入力は https:// のページで。", host);
     } else {
-      show("safe", "公式ドメインです", matched.name + " の公式ドメインと一致しました。ただし公式ドメインとの一致だけでページの安全性を完全に保証するものではありません。", host);
+      show("safe", "公式ドメインと一致", matched.name + " の公式ドメインと一致しました。これはドメインだけを見た判定です。", host);
     }
     return;
   }
 
   // IPアドレス直打ち
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) {
-    show("danger", "危険：IPアドレス直打ちです", "公式サービスが数字だけのアドレスでログインさせることはまずありません。パスワードやカード番号を入力しないでください。", host);
+    show("danger", "偽装の可能性：IPアドレス直打ちです", "公式サービスが数字だけのアドレスでログインさせることはまずありません。パスワードやカード番号の入力は避けてください。", host);
     return;
   }
   // xn-- 見た目そっくり偽装
   if (host.split(".").some(l => l.startsWith("xn--"))) {
-    show("danger", "危険：見た目そっくりの偽装の可能性があります", "xn-- で始まるドメインは、別の文字で公式そっくりに見せかける手口に使われます。入力しないでください。", host);
+    show("danger", "偽装の可能性：見た目そっくりのドメインです", "xn-- で始まるドメインは、別の文字で公式そっくりに見せかける手口に使われます。入力は避けてください。", host);
     return;
   }
   // @ の前を公式に見せかける
   const userinfo = (parsed.username + " " + parsed.password).toLowerCase();
   for (const site of OFFICIAL_SITES) {
     if (site.domains.some(d => userinfo.includes(d)) || site.keys.some(k => userinfo.includes(k))) {
-      show("danger", "危険：公式名をかたっています", "URLの @ より前にある「" + site.name + "」っぽい文字は飾りで、実際の行き先はこのドメインです。入力しないでください。", host);
+      show("danger", "偽装の可能性：公式名をかたったパターンです", "URLの @ より前にある「" + site.name + "」っぽい文字は飾りで、実際の行き先はこのドメインです。入力は避けてください。", host);
       return;
     }
   }
@@ -174,7 +179,7 @@ function checkUrl() {
   for (const site of OFFICIAL_SITES) {
     for (const d of site.domains) {
       if (host.includes("." + d + ".") || host.startsWith(d + ".")) {
-        show("danger", "危険：公式ドメインをかたっています", "「" + d + "」が途中に入っていますが、本当のドメインは右側の部分です。" + site.name + " の公式ではありません。入力しないでください。", host);
+        show("danger", "偽装の可能性：公式ドメインをかたったパターンです", "「" + d + "」が途中に入っていますが、本当のドメインは右側の部分です。" + site.name + " の公式ではありません。入力は避けてください。", host);
         return;
       }
     }
@@ -186,7 +191,7 @@ function checkUrl() {
     base.replace(/0/g, "o").replace(/1/g, "l").replace(/3/g, "e").replace(/5/g, "s")];
   for (const site of OFFICIAL_SITES) {
     if (site.keys.some(k => squashedVariants.some(v => v.includes(k.replace(/[^a-z0-9]/g, ""))))) {
-      show("danger", "危険：公式名をかたっています", "ドメインに「" + site.name + "」の名前が入っていますが、公式ドメインではありません。入力しないでください。", host);
+      show("danger", "偽装の可能性：公式名をかたったパターンです", "ドメインに「" + site.name + "」の名前が入っていますが、公式ドメインではありません。入力は避けてください。", host);
       return;
     }
   }
@@ -194,7 +199,7 @@ function checkUrl() {
   const pathText = (parsed.pathname + parsed.search).toLowerCase();
   for (const site of OFFICIAL_SITES) {
     if (site.domains.some(d => pathText.includes(d))) {
-      show("danger", "危険：公式名をかたっています", "URLの後ろの部分に公式ドメイン名が入っていますが、実際のドメインは違います。入力しないでください。", host);
+      show("danger", "偽装の可能性：公式名をかたったパターンです", "URLの後ろの部分に公式ドメイン名が入っていますが、実際のドメインは違います。入力は避けてください。", host);
       return;
     }
   }
@@ -204,7 +209,7 @@ function checkUrl() {
     return;
   }
   // リスト外
-  show("warn", "要確認：公式リストにありません", "登録している主要サービスの公式ドメインではありません。知らないサイトが全部悪いわけではありませんが、パスワードやカード番号を入れる前に、公式アプリやブックマークから開き直すのが安全です。", host);
+  show("warn", "要確認：公式リストにありません", "登録している主要サービスの公式ドメインではありません。知らないサイトが全部悪いわけではありませんが、パスワードやカード番号を入れる前に、公式アプリやブックマークから開き直すのがおすすめです。", host);
 }
 
 document.getElementById("checkBtn").addEventListener("click", checkUrl);
@@ -215,7 +220,7 @@ document.querySelectorAll(".sample").forEach(btn => {
     checkUrl();
   });
 });
-const shareText = "そのURL、本物の公式？貼るだけで判定できる「URL公式チェック」作った。偽装パターンも警告してくれる。";
+const shareText = "そのURL、公式ドメインと一致する？貼るだけで判定できる「URL公式チェック」作った。偽装パターンも警告してくれる。";
 document.getElementById("shareBtn").href =
   "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText) +
   "&url=" + encodeURIComponent("https://st-0701.github.io/ST-GAMES-OFFICIAL/tools/url-check/");
