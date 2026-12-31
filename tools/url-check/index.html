@@ -401,6 +401,11 @@ async function fetchReportCount(domain) {
   if (confirmed > 0) {
     line.textContent = "運営確認済み：詐欺サイトです。みんなからの報告：" + count + "件。" + (note ? "確認内容：" + note : "");
     line.style.display = "block";
+    const box = document.getElementById("urlResult");
+    box.className = "result result-danger";
+    document.getElementById("verdict").textContent = "運営確認済み：詐欺サイトです";
+    const reasonEl = document.getElementById("reason");
+    reasonEl.textContent = "とかちゃん.comのデータベースで、運営が実際に確認した詐欺ドメインです。開かず、パスワードやカード番号の入力は絶対に避けてください。" + (note ? "確認内容：" + note : "");
   } else if (count > 0 && okCount >= count) {
     line.textContent = "みんなからの報告：" + count + "件。運営が確認した範囲では、詐欺の兆候は見つかりませんでした。";
     line.style.display = "block";
