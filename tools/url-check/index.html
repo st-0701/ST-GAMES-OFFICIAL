@@ -42,6 +42,13 @@ h1{font-size:22px;margin:4px 0 6px;line-height:1.4}
 .note{font-size:12.5px;color:#536471;line-height:1.7;margin:10px 2px 0}
 .how{font-size:14px;line-height:1.9;color:#33414b;margin:0;padding-left:20px}
 .share{display:block;text-align:center;background:#0f1419;color:#fff;font-weight:bold;font-size:15px;border-radius:999px;padding:14px;text-decoration:none}
+.lookup-checking{display:flex;align-items:center;gap:12px}
+.spinner{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid rgba(10,36,80,.18);border-top-color:#0a2450;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.checking-text{font-weight:800}
+.checking-sub{display:block;font-size:12.5px;font-weight:normal;opacity:.85;margin-top:2px}
+.dots::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"・"}50%{content:"・・"}75%{content:"・・・"}}
 footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-height:1.8}
 </style>
 </head>
@@ -221,7 +228,7 @@ async function lookupThreatList(raw) {
   const line = document.getElementById("lookupLine");
   const seq = ++lookupSeq;
   line.style.display = "block";
-  line.textContent = "詐欺リスト照合中…（Google Safe Browsing）";
+  line.innerHTML = '<span class="lookup-checking"><span class="spinner" aria-hidden="true"></span><span><span class="checking-text">サーバーで確認中<span class="dots"></span></span><span class="checking-sub">ドメインだけをサーバーへ送り、Googleの詐欺リストと照合しています</span></span></span>';
   try {
     const res = await fetch(LOOKUP_ENDPOINT, {
       method: "POST",
@@ -232,17 +239,17 @@ async function lookupThreatList(raw) {
     const data = await res.json();
     if (seq !== lookupSeq) return;
     if (data.status === "listed") {
-      line.textContent = "詐欺リスト照合：掲載あり。Google Safe Browsingに危険なサイトとして載っています。開かず、パスワードやカード番号の入力は絶対に避けてください。";
+      line.textContent = "サーバー照合結果：掲載あり。Google Safe Browsingに危険なサイトとして載っています。開かず、パスワードやカード番号の入力は絶対に避けてください。";
       const box = document.getElementById("urlResult");
       box.className = "result result-danger";
     } else if (data.status === "not_listed") {
-      line.textContent = "詐欺リスト照合：掲載なし（Google Safe Browsing）。ただし、載っていない＝安全という保証ではありません。新しい詐欺サイトはまだ載っていないことがあります。";
+      line.textContent = "サーバー照合結果：掲載なし（Google Safe Browsing）。ただし、載っていない＝安全という保証ではありません。新しい詐欺サイトはまだ載っていないことがあります。";
     } else {
-      line.textContent = "詐欺リスト照合：照合できませんでした。ドメイン判定の結果を参考にしてください。";
+      line.textContent = "サーバー照合結果：照合できませんでした。ドメイン判定の結果を参考にしてください。";
     }
   } catch (e) {
     if (seq !== lookupSeq) return;
-    line.textContent = "詐欺リスト照合：照合できませんでした。ドメイン判定の結果を参考にしてください。";
+    line.textContent = "サーバー照合結果：照合できませんでした。ドメイン判定の結果を参考にしてください。";
   }
 }
 function checkUrl() {
