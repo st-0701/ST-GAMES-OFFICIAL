@@ -49,6 +49,18 @@ h1{font-size:22px;margin:4px 0 6px;line-height:1.4}
 .checking-sub{display:block;font-size:12.5px;font-weight:normal;opacity:.85;margin-top:2px}
 .dots::after{content:"";animation:dots 1.2s steps(4) infinite}
 @keyframes dots{0%{content:""}25%{content:"・"}50%{content:"・・"}75%{content:"・・・"}}
+.report-panel{display:none}
+.report-panel label{display:block;font-size:13px;font-weight:bold;color:#33414b;margin:12px 0 6px}
+.report-panel input,.report-panel select,.report-panel textarea{width:100%;font-size:16px;padding:12px;border:2px solid #cfd9de;border-radius:12px;font-family:inherit;background:#fff;color:#0f1419}
+.report-panel input[readonly]{background:#f4f6f8;color:#536471}
+.report-panel textarea{min-height:76px;resize:vertical}
+.report-btn{display:block;width:100%;margin-top:14px;background:#d92d20;color:#fff;font-weight:bold;font-size:15px;border-radius:999px;padding:14px;cursor:pointer;border:none;font-family:inherit}
+.report-btn:disabled{opacity:.55}
+.report-msg{display:none;font-size:14px;line-height:1.7;margin:12px 0 0;border-radius:12px;padding:12px 14px}
+.report-msg.ok{display:block;background:#e8f7ee;color:#0c4d2a}
+.report-msg.err{display:block;background:#fdecec;color:#7a120c}
+.google-report{font-size:13.5px;line-height:1.8;color:#33414b;margin:12px 2px 0}
+.google-report a{color:#0a2450;font-weight:bold}
 footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-height:1.8}
 </style>
 </head>
@@ -79,7 +91,28 @@ footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-heigh
     <p class="reason" id="reason"></p>
     <p class="host" id="hostLine"></p>
     <p class="caution" id="lookupLine" style="display:none"></p>
+    <p class="caution" id="reportCountLine" style="display:none"></p>
     <p class="caution">ページの中身までは保証しません。公式ドメインでも、投稿コンテンツやリンク先が詐欺の場合があります。</p>
+  </div>
+
+  <div class="panel report-panel" id="reportPanel">
+    <h2>このサイトを詐欺として報告する</h2>
+    <p class="note" style="margin-top:0">報告はとかちゃん.comに届きます。集まった報告は運営が確認し、判定の参考にします。Googleへ自動送信はしません。</p>
+    <label for="reportUrl">報告するURL</label>
+    <input id="reportUrl" type="text" readonly>
+    <label for="reportReason">理由</label>
+    <select id="reportReason">
+      <option value="phishing">公式をかたる偽サイト（フィッシング）</option>
+      <option value="fake_giveaway">無料配布・当選をかたる詐欺</option>
+      <option value="malware">ウイルス・不正アプリの配布</option>
+      <option value="payment_scam">支払い・カード情報をだまし取る</option>
+      <option value="other">その他</option>
+    </select>
+    <label for="reportComment">コメント（任意）</label>
+    <textarea id="reportComment" maxlength="500" placeholder="例：DMで送られてきて、ログイン画面が出ました"></textarea>
+    <button class="report-btn" id="reportBtn" type="button">報告を送信する</button>
+    <p class="report-msg" id="reportMsg" role="status"></p>
+    <p class="google-report">Googleにも直接報告できます：<a href="https://safebrowsing.google.com/safebrowsing/report_phish/?hl=ja" target="_blank" rel="noopener">Google公式の報告ページ</a></p>
   </div>
 
   <div class="panel">
@@ -252,13 +285,81 @@ async function lookupThreatList(raw) {
     line.textContent = "サーバー照合結果：照合できませんでした。ドメイン判定の結果を参考にしてください。";
   }
 }
+
+const SUPABASE_URL = "https://mbeixibsorpgujehjgpq.supabase.co";
+let currentReport = { url: "", domain: "" };
+function parseHost(raw) {
+  let n = raw.trim();
+  if (!/^https?:\/\//i.test(n)) n = "https://" + n;
+  try { return new URL(n).hostname.toLowerCase().replace(/\.$/, ""); } catch (e) { return ""; }
+}
+async function fetchReportCount(domain) {
+  const line = document.getElementById("reportCountLine");
+  line.style.display = "none";
+  if (!domain) return;
+  try {
+    const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/url_report_count", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({ target_domain: domain }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!res.ok) return;
+    const count = await res.json();
+    if (typeof count === "number" && count > 0) {
+      line.textContent = "みんなからの報告：" + count + "件。このドメインは詐欺として報告されています。内容は運営が確認中です。";
+      line.style.display = "block";
+    }
+  } catch (e) { /* 件数が取れなくても判定は続ける */ }
+}
+async function submitReport() {
+  const btn = document.getElementById("reportBtn");
+  const msg = document.getElementById("reportMsg");
+  msg.className = "report-msg"; msg.textContent = "";
+  if (!currentReport.url || !currentReport.domain) {
+    msg.className = "report-msg err"; msg.textContent = "先にURLを判定してください。"; return;
+  }
+  btn.disabled = true; btn.textContent = "送信中…";
+  try {
+    const res = await fetch(SUPABASE_URL + "/rest/v1/url_reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + SUPABASE_PUBLISHABLE_KEY, "Prefer": "return=minimal" },
+      body: JSON.stringify({
+        domain: currentReport.domain,
+        url: currentReport.url.slice(0, 2000),
+        reason: document.getElementById("reportReason").value,
+        comment: document.getElementById("reportComment").value.trim().slice(0, 500)
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) throw new Error("http " + res.status);
+    msg.className = "report-msg ok";
+    msg.textContent = "報告を受け付けました。ありがとうございます。運営が確認します。";
+    btn.textContent = "送信済み";
+    fetchReportCount(currentReport.domain);
+  } catch (e) {
+    msg.className = "report-msg err";
+    msg.textContent = "送信できませんでした。時間をおいてもう一度試してください。急ぐ場合は下のGoogle公式の報告ページからも報告できます。";
+    btn.disabled = false; btn.textContent = "報告を送信する";
+  }
+}
 function checkUrl() {
   checkUrlInner();
   const raw = document.getElementById("urlInput").value.trim();
   const line = document.getElementById("lookupLine");
-  if (!raw) { line.style.display = "none"; return; }
+  const panel = document.getElementById("reportPanel");
+  if (!raw) { line.style.display = "none"; panel.style.display = "none"; return; }
+  currentReport = { url: raw, domain: parseHost(raw) };
+  document.getElementById("reportUrl").value = raw;
+  const btn = document.getElementById("reportBtn");
+  btn.disabled = false; btn.textContent = "報告を送信する";
+  const msg = document.getElementById("reportMsg");
+  msg.className = "report-msg"; msg.textContent = "";
+  panel.style.display = currentReport.domain ? "block" : "none";
   lookupThreatList(raw);
+  fetchReportCount(currentReport.domain);
 }
+document.getElementById("reportBtn").addEventListener("click", submitReport);
 
 document.getElementById("checkBtn").addEventListener("click", checkUrl);
 document.getElementById("urlInput").addEventListener("keydown", e => { if (e.key === "Enter") checkUrl(); });
