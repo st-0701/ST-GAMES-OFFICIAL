@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>URL公式チェック｜とかちゃん.com</title>
-<meta name="description" content="貼ったURLが公式ドメインと一致するか判定する無料ツール。偽装パターン・短縮URL・見た目そっくりのドメインも警告。登録不要、判定はブラウザ内だけ。">
+<meta name="description" content="貼ったURLが公式ドメインと一致するか判定する無料ツール。偽装パターン・短縮URL・見た目そっくりのドメインも警告。登録不要。ドメイン判定に加え、Googleの詐欺URLリストとも照合します。">
 <meta property="og:title" content="URL公式チェック">
 <meta property="og:description" content="そのURL、公式ドメインと一致する？貼るだけで判定。偽装パターンも警告します。登録不要・無料。">
 <style>
@@ -53,7 +53,7 @@ footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-heigh
 <div class="wrap">
   <h1>URL公式チェック</h1>
   <p class="lead">「無料でV-Bucks」「アカウントが停止されます」みたいなリンクが、公式ドメインと一致するか貼るだけで判定します。公式名をかたった偽装パターンも警告します。判定するのはドメインだけで、ページの中身までは見ていません。</p>
-  <div class="badges"><span class="badge">登録不要</span><span class="badge">無料</span><span class="badge">判定はブラウザ内だけ・送信なし</span></div>
+  <div class="badges"><span class="badge">登録不要</span><span class="badge">無料</span><span class="badge">詐欺リスト照合つき</span></div>
 
   <div class="panel">
     <h2>調べたいURLを貼ってください</h2>
@@ -71,6 +71,7 @@ footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-heigh
     <p class="verdict" id="verdict"></p>
     <p class="reason" id="reason"></p>
     <p class="host" id="hostLine"></p>
+    <p class="caution" id="lookupLine" style="display:none"></p>
     <p class="caution">ページの中身までは保証しません。公式ドメインでも、投稿コンテンツやリンク先が詐欺の場合があります。</p>
   </div>
 
@@ -81,7 +82,7 @@ footer{text-align:center;color:#8a9aa5;font-size:12px;margin-top:24px;line-heigh
       <li><b>黄「要確認」</b>：公式リストにない、または短縮URLで中身が見えない。知らないサイトが全部悪いわけではないので、パスワードやカード番号を入れる前に一呼吸。</li>
       <li><b>赤「偽装の可能性」</b>：公式名をかたったパターンに当てはまります。理由を確認して、パスワードやカード番号の入力は避けてください。</li>
     </ul>
-    <p class="note">判定はこの端末のブラウザ内だけで行い、入力したURLをどこにも送信しません。公式リストは主要サービス中心で、すべての公式サイトを網羅しているわけではありません。</p>
+    <p class="note">ドメイン判定はブラウザ内で行います。詐欺リスト照合では、パスやクエリを落としたドメインだけを、とかちゃん.comのサーバー経由でGoogle Safe Browsingへ送ります。入力したURLそのものやパスワード等は送りません。公式リストは主要サービス中心で、すべての公式サイトを網羅しているわけではありません。</p>
     <p class="report">判定がおかしいと思ったら教えてください：<a href="mailto:stgames-official@muse.ai?subject=%E3%83%84%E3%83%BC%E3%83%AB%E3%81%AE%E5%88%A4%E5%AE%9A%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6">stgames-official@muse.ai</a></p>
   </div>
 
@@ -133,7 +134,7 @@ function show(kind, verdict, reason, host) {
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
-function checkUrl() {
+function checkUrlInner() {
   const raw = document.getElementById("urlInput").value.trim();
   if (!raw) { show("warn", "URLを入力してください", "調べたいリンクを貼ってから「判定する」を押してください。", ""); return; }
   let normalized = raw;
@@ -210,6 +211,46 @@ function checkUrl() {
   }
   // リスト外
   show("warn", "要確認：公式リストにありません", "登録している主要サービスの公式ドメインではありません。知らないサイトが全部悪いわけではありませんが、パスワードやカード番号を入れる前に、公式アプリやブックマークから開き直すのがおすすめです。", host);
+}
+
+
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_oP6-u9nRNSaORhtZMms5gg_9dApc2RE";
+const LOOKUP_ENDPOINT = "https://mbeixibsorpgujehjgpq.supabase.co/functions/v1/url-check-lookup";
+let lookupSeq = 0;
+async function lookupThreatList(raw) {
+  const line = document.getElementById("lookupLine");
+  const seq = ++lookupSeq;
+  line.style.display = "block";
+  line.textContent = "詐欺リスト照合中…（Google Safe Browsing）";
+  try {
+    const res = await fetch(LOOKUP_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({ url: raw }),
+      signal: AbortSignal.timeout(10000)
+    });
+    const data = await res.json();
+    if (seq !== lookupSeq) return;
+    if (data.status === "listed") {
+      line.textContent = "詐欺リスト照合：掲載あり。Google Safe Browsingに危険なサイトとして載っています。開かず、パスワードやカード番号の入力は絶対に避けてください。";
+      const box = document.getElementById("urlResult");
+      box.className = "result result-danger";
+    } else if (data.status === "not_listed") {
+      line.textContent = "詐欺リスト照合：掲載なし（Google Safe Browsing）。ただし、載っていない＝安全という保証ではありません。新しい詐欺サイトはまだ載っていないことがあります。";
+    } else {
+      line.textContent = "詐欺リスト照合：照合できませんでした。ドメイン判定の結果を参考にしてください。";
+    }
+  } catch (e) {
+    if (seq !== lookupSeq) return;
+    line.textContent = "詐欺リスト照合：照合できませんでした。ドメイン判定の結果を参考にしてください。";
+  }
+}
+function checkUrl() {
+  checkUrlInner();
+  const raw = document.getElementById("urlInput").value.trim();
+  const line = document.getElementById("lookupLine");
+  if (!raw) { line.style.display = "none"; return; }
+  lookupThreatList(raw);
 }
 
 document.getElementById("checkBtn").addEventListener("click", checkUrl);
