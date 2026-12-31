@@ -174,9 +174,25 @@ function show(kind, verdict, reason, host) {
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+function isUrlLike(raw) {
+  if (!raw || /\s/.test(raw)) return false;
+  let n = raw;
+  if (!/^https?:\/\//i.test(n)) n = "https://" + n;
+  let host;
+  try { host = new URL(n).hostname.toLowerCase().replace(/\.$/, ""); } catch (e) { return false; }
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true;
+  if (!host.includes(".")) return false;
+  const labels = host.split(".");
+  if (labels.some(l => !l)) return false;
+  const tld = labels[labels.length - 1];
+  if (!/^[a-z]{2,}$/.test(tld) && !tld.startsWith("xn--")) return false;
+  if (!/^[a-z0-9.-]+$/.test(host)) return false;
+  return true;
+}
 function checkUrlInner() {
   const raw = document.getElementById("urlInput").value.trim();
   if (!raw) { show("warn", "URLを入力してください", "調べたいリンクを貼ってから「判定する」を押してください。", ""); return; }
+  if (!isUrlLike(raw)) { show("warn", "URLを貼ってください", "これはURLの形になっていません。調べたいリンクをそのまま貼ってください（例：https://example.com/）。", ""); return; }
   let normalized = raw;
   if (!/^https?:\/\//i.test(normalized)) normalized = "https://" + normalized;
   let parsed;
@@ -348,7 +364,7 @@ function checkUrl() {
   const raw = document.getElementById("urlInput").value.trim();
   const line = document.getElementById("lookupLine");
   const panel = document.getElementById("reportPanel");
-  if (!raw) { line.style.display = "none"; panel.style.display = "none"; return; }
+  if (!raw || !isUrlLike(raw)) { line.style.display = "none"; panel.style.display = "none"; document.getElementById("reportCountLine").style.display = "none"; currentReport = { url: "", domain: "" }; return; }
   currentReport = { url: raw, domain: parseHost(raw) };
   document.getElementById("reportUrl").value = raw;
   const btn = document.getElementById("reportBtn");
