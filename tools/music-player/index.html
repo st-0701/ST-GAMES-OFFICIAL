@@ -859,7 +859,7 @@
             曲を追加
           </label>
         </div>
-        <p class="hint">MP3・WAV・M4Aはもちろん、MP4・MOVなどの動画ファイルも音だけ取り出して再生できて、ジャケットは動画の絵か別画像か選べるよ。入れた曲と再生位置・設定はこのブラウザに記憶されて、次に開いたときも続きから再生できる。パソコンならドラッグ＆ドロップでも追加できる。保存は設定タブからできて、音量以外の設定（速度・ピッチ・エフェクト）を反映したWAVになる。</p>
+        <p class="hint">MP3・WAV・M4Aはもちろん、MP4・MOVなどの動画ファイルも音声だけ取り出して保存・再生できて（映像は保存しないので容量が軽い）、ジャケットは動画の絵か別画像か選べるよ。入れた曲と再生位置・設定はこのブラウザに記憶されて、次に開いたときも続きから再生できる。パソコンならドラッグ＆ドロップでも追加できる。保存は設定タブからできて、音量以外の設定（速度・ピッチ・エフェクト）を反映したWAVになる。</p>
       </section>
     </div>
     <div class="player-side">
@@ -2901,8 +2901,494 @@ $("jacketInput").addEventListener("cancel", function(){
   if (jacketResolve) finishJacket(defaultJacket());
 });
 
+/* ================= 動画から音声だけ抽出 =================
+   MP4 / MOV (ISO BMFF) のボックス構造を解析し、音声トラックの
+   サンプルだけを集めて m4a として組み直す。映像データは読み込まず、
+   サンプル範囲の Blob スライスをそのまま部品にするので、長尺動画でも
+   メモリをほとんど使わない。再エンコードなし（無劣化）。
+   対応: AAC (mp4a) / ALAC / MP3トラック。WebM や Opus・AC3・PCM等のトラックは抽出せず、呼び出し側で
+   元の動画のまま保存するフォールバックに回す。 */
+function fmtBytes(n){
+  if (n >= 1024 * 1024 * 1024) return (n / 1073741824).toFixed(2) + "GB";
+  if (n >= 100 * 1024 * 1024) return Math.round(n / 1048576) + "MB";
+  if (n >= 1024 * 1024) return (n / 1048576).toFixed(1) + "MB";
+  if (n >= 1024) return Math.round(n / 1024) + "KB";
+  return n + "B";
+}
+function bxU32(v){
+  return new Uint8Array([(v >>> 24) & 255, (v >>> 16) & 255,
+                         (v >>> 8) & 255, v & 255]);
+}
+function bxU16(v){ return new Uint8Array([(v >>> 8) & 255, v & 255]); }
+function bxStr(s){
+  var a = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255;
+  return a;
+}
+function bxCat(parts){
+  var len = 0, i;
+  for (i = 0; i < parts.length; i++) len += parts[i].length;
+  var out = new Uint8Array(len), off = 0;
+  for (i = 0; i < parts.length; i++){ out.set(parts[i], off); off += parts[i].length; }
+  return out;
+}
+function bxBox(type, payload){
+  return bxCat([bxU32(8 + payload.length), bxStr(type), payload]);
+}
+function bxFull(type, version, flags, payload){
+  return bxBox(type, bxCat([
+    new Uint8Array([version, (flags >>> 16) & 255,
+                    (flags >>> 8) & 255, flags & 255]), payload]));
+}
+var BX_MATRIX = new Uint8Array([
+  0,1,0,0, 0,0,0,0, 0,0,0,0,
+  0,0,0,0, 0,1,0,0, 0,0,0,0,
+  0,0,0,0, 0,0,0,0, 0x40,0,0,0]);
+function bxMvhd(timescale, duration){
+  return bxFull("mvhd", 0, 0, bxCat([
+    bxU32(0), bxU32(0), bxU32(timescale), bxU32(duration),
+    bxU32(0x00010000), bxU16(0x0100), bxU16(0),
+    bxU32(0), bxU32(0), BX_MATRIX,
+    bxU32(0), bxU32(0), bxU32(0), bxU32(0), bxU32(0), bxU32(0),
+    bxU32(2)]));
+}
+function bxTkhd(duration){
+  return bxFull("tkhd", 0, 7, bxCat([
+    bxU32(0), bxU32(0), bxU32(1), bxU32(0), bxU32(duration),
+    bxU32(0), bxU32(0), bxU16(0), bxU16(0), bxU16(0x0100), bxU16(0),
+    BX_MATRIX, bxU32(0), bxU32(0)]));
+}
+function bxMdhd(timescale, duration, language){
+  return bxFull("mdhd", 0, 0, bxCat([
+    bxU32(0), bxU32(0), bxU32(timescale), bxU32(duration),
+    bxU16(language || 0x55c4), bxU16(0)]));
+}
+function bxHdlr(){
+  return bxFull("hdlr", 0, 0, bxCat([
+    bxU32(0), bxStr("soun"), bxU32(0), bxU32(0), bxU32(0),
+    bxStr("SoundHandler\0")]));
+}
+function bxDinf(){
+  return bxBox("dinf", bxFull("dref", 0, 0, bxCat([
+    bxU32(1), bxFull("url ", 0, 1, new Uint8Array(0))])));
+}
+/* --- moov 内ボックス解析（DataView上） --- */
+function bxList(dv, start, end){
+  var boxes = [], off = start;
+  while (off + 8 <= end){
+    var size = dv.getUint32(off);
+    var type = String.fromCharCode(dv.getUint8(off + 4), dv.getUint8(off + 5),
+                                   dv.getUint8(off + 6), dv.getUint8(off + 7));
+    var header = 8;
+    if (size === 1){
+      if (off + 16 > end) break;
+      size = dv.getUint32(off + 8) * 4294967296 + dv.getUint32(off + 12);
+      header = 16;
+    } else if (size === 0){
+      size = end - off;
+    }
+    if (size < header || off + size > end) break;
+    boxes.push({ type: type, start: off, size: size, header: header,
+                 data: off + header, end: off + size });
+    off += size;
+  }
+  return boxes;
+}
+function bxFind(boxes, type){
+  for (var i = 0; i < boxes.length; i++)
+    if (boxes[i].type === type) return boxes[i];
+  return null;
+}
+function bxChild(dv, box, type){
+  if (!box) return null;
+  return bxFind(bxList(dv, box.data, box.end), type);
+}
+/* esds から objectTypeIndication を読む（読めなければ null） */
+function bxEsdsObjectType(dv, esds){
+  try {
+    var p = esds.data + 4; /* version/flags */
+    function readLen(){
+      var len = 0, b, n = 0;
+      do {
+        b = dv.getUint8(p++);
+        len = (len << 7) | (b & 0x7f);
+      } while ((b & 0x80) && ++n < 4);
+      return len;
+    }
+    if (dv.getUint8(p++) !== 0x03) return null;
+    readLen();
+    p += 3; /* ES_ID + flags */
+    if (dv.getUint8(p++) !== 0x04) return null;
+    readLen();
+    return dv.getUint8(p);
+  } catch(e){ return null; }
+}
+function bxParseAudioTrack(dv, trak){
+  var tkhd = bxChild(dv, trak, "tkhd");
+  var trackId = 0;
+  if (tkhd){
+    trackId = dv.getUint32(tkhd.data + (dv.getUint8(tkhd.data) === 1 ? 20 : 12));
+  }
+  var mdia = bxChild(dv, trak, "mdia");
+  if (!mdia) return null;
+  var hdlr = bxChild(dv, mdia, "hdlr");
+  if (!hdlr) return null;
+  var handler = String.fromCharCode(
+    dv.getUint8(hdlr.data + 8), dv.getUint8(hdlr.data + 9),
+    dv.getUint8(hdlr.data + 10), dv.getUint8(hdlr.data + 11));
+  if (handler !== "soun") return null;
+  var mdhd = bxChild(dv, mdia, "mdhd");
+  var timescale = 0, language = 0x55c4;
+  if (mdhd){
+    var ver = dv.getUint8(mdhd.data);
+    if (ver === 1){
+      timescale = dv.getUint32(mdhd.data + 20);
+      language = dv.getUint16(mdhd.data + 32);
+    } else {
+      timescale = dv.getUint32(mdhd.data + 12);
+      language = dv.getUint16(mdhd.data + 20);
+    }
+  }
+  var minf = bxChild(dv, mdia, "minf");
+  var stbl = minf && bxChild(dv, minf, "stbl");
+  if (!stbl) return null;
+  var stsd = bxChild(dv, stbl, "stsd");
+  var stts = bxChild(dv, stbl, "stts");
+  var stsc = bxChild(dv, stbl, "stsc");
+  var stsz = bxChild(dv, stbl, "stsz");
+  var stco = bxChild(dv, stbl, "stco") || bxChild(dv, stbl, "co64");
+  if (!stsd || !stts || !stsc || !stsz || !stco) return null;
+  /* stsd 先頭エントリの形式 */
+  var entryCount = dv.getUint32(stsd.data + 4);
+  if (!entryCount) return null;
+  var eOff = stsd.data + 8;
+  var eSize = dv.getUint32(eOff);
+  var format = String.fromCharCode(dv.getUint8(eOff + 4), dv.getUint8(eOff + 5),
+                                   dv.getUint8(eOff + 6), dv.getUint8(eOff + 7));
+  var codec = null;
+  if (format === "mp4a"){
+    /* 音声エントリは子ボックスの前に固定フィールドがあるので
+       esds の位置を走査して探す */
+    var esds = null;
+    for (var ep = eOff + 8; ep + 8 <= eOff + eSize; ep++){
+      if (dv.getUint8(ep + 4) === 0x65 && dv.getUint8(ep + 5) === 0x73 &&
+          dv.getUint8(ep + 6) === 0x64 && dv.getUint8(ep + 7) === 0x73){
+        var esz = dv.getUint32(ep);
+        if (esz >= 12 && ep + esz <= eOff + eSize &&
+            dv.getUint8(ep + 12) === 0x03){
+          esds = { start: ep, size: esz, data: ep + 8, end: ep + esz };
+          break;
+        }
+      }
+    }
+    var ot = esds ? bxEsdsObjectType(dv, esds) : null;
+    if (ot === null || ot === 0x40 || ot === 0x66 || ot === 0x67 || ot === 0x68)
+      codec = "aac";
+    else if (ot === 0x69 || ot === 0x6b)
+      codec = "mp3";
+  } else if (format === ".mp3" || format === "mp3 " || format === "ms\x00\x55"){
+    codec = "mp3";
+  } else if (format === "alac"){
+    codec = "alac";
+  }
+  if (!codec) return { unsupported: format };
+  /* サンプルサイズ */
+  var fixedSize = dv.getUint32(stsz.data + 4);
+  var sampleCount = dv.getUint32(stsz.data + 8);
+  if (sampleCount > 20000000) return null;
+  var sizes = new Uint32Array(sampleCount);
+  var totalBytes = 0, i;
+  for (i = 0; i < sampleCount; i++){
+    sizes[i] = fixedSize || dv.getUint32(stsz.data + 12 + i * 4);
+    totalBytes += sizes[i];
+  }
+  /* チャンクオフセット */
+  var is64 = stco.type === "co64";
+  var chunkCount = dv.getUint32(stco.data + 4);
+  if (chunkCount > 20000000) return null;
+  var chunkOffsets = new Float64Array(chunkCount);
+  for (i = 0; i < chunkCount; i++){
+    chunkOffsets[i] = is64
+      ? dv.getUint32(stco.data + 8 + i * 8) * 4294967296 +
+        dv.getUint32(stco.data + 12 + i * 8)
+      : dv.getUint32(stco.data + 8 + i * 4);
+  }
+  /* stsc: チャンクごとのサンプル数 */
+  var stscCount = dv.getUint32(stsc.data + 4);
+  var stscEntries = [];
+  for (i = 0; i < stscCount; i++){
+    stscEntries.push({
+      first: dv.getUint32(stsc.data + 8 + i * 12),
+      per: dv.getUint32(stsc.data + 12 + i * 12)
+    });
+  }
+  if (sampleCount && !stscEntries.length) return null;
+  var offsets = new Float64Array(sampleCount);
+  var sIdx = 0;
+  for (var c = 0; c < chunkCount && sIdx < sampleCount; c++){
+    var per = 0;
+    for (i = 0; i < stscEntries.length; i++){
+      if (stscEntries[i].first <= c + 1) per = stscEntries[i].per;
+      else break;
+    }
+    var pos = chunkOffsets[c];
+    for (var k = 0; k < per && sIdx < sampleCount; k++){
+      offsets[sIdx] = pos;
+      pos += sizes[sIdx];
+      sIdx++;
+    }
+  }
+  if (sIdx !== sampleCount) return null;
+  /* stts 合計（尺） */
+  var sttsCount = dv.getUint32(stts.data + 4);
+  var duration = 0;
+  for (i = 0; i < sttsCount; i++){
+    duration += dv.getUint32(stts.data + 8 + i * 8) *
+                dv.getUint32(stts.data + 12 + i * 8);
+  }
+  return {
+    codec: codec, format: format, trackId: trackId,
+    timescale: timescale || 44100,
+    language: language, duration: duration,
+    sampleCount: sampleCount, sizes: sizes, offsets: offsets,
+    totalBytes: totalBytes,
+    stsdBytes: new Uint8Array(dv.buffer, dv.byteOffset + stsd.start, stsd.size),
+    sttsBytes: new Uint8Array(dv.buffer, dv.byteOffset + stts.start, stts.size),
+    stszBytes: new Uint8Array(dv.buffer, dv.byteOffset + stsz.start, stsz.size)
+  };
+}
+function bxBuildM4a(file, track){
+  var ftyp = bxBox("ftyp", bxCat([
+    bxStr("M4A "), bxU32(0), bxStr("M4A "), bxStr("mp42"), bxStr("isom")]));
+  var use64 = track.totalBytes > 4000000000;
+  function buildMoov(mdatDataOffset){
+    var stsc = bxFull("stsc", 0, 0, bxCat([
+      bxU32(1), bxU32(1), bxU32(track.sampleCount), bxU32(1)]));
+    var stco = use64
+      ? bxFull("co64", 0, 0, bxCat([bxU32(1),
+          bxU32(Math.floor(mdatDataOffset / 4294967296)),
+          bxU32(mdatDataOffset % 4294967296)]))
+      : bxFull("stco", 0, 0, bxCat([bxU32(1), bxU32(mdatDataOffset)]));
+    var stbl = bxBox("stbl", bxCat([
+      track.stsdBytes, track.sttsBytes, stsc, track.stszBytes, stco]));
+    var minf = bxBox("minf", bxCat([
+      bxFull("smhd", 0, 0, bxCat([bxU16(0), bxU16(0)])),
+      bxDinf(), stbl]));
+    var mdia = bxBox("mdia", bxCat([
+      bxMdhd(track.timescale, track.duration, track.language),
+      bxHdlr(), minf]));
+    var trak = bxBox("trak", bxCat([bxTkhd(track.duration), mdia]));
+    return bxBox("moov", bxCat([
+      bxMvhd(track.timescale, track.duration), trak]));
+  }
+  var mdatHeaderSize = use64 ? 16 : 8;
+  var moovLen = buildMoov(0).length;
+  var moov = buildMoov(ftyp.length + moovLen + mdatHeaderSize);
+  var mdatHeader = use64
+    ? bxCat([bxU32(1), bxStr("mdat"),
+             bxU32(Math.floor((track.totalBytes + 16) / 4294967296)),
+             bxU32((track.totalBytes + 16) % 4294967296)])
+    : bxCat([bxU32(track.totalBytes + 8), bxStr("mdat")]);
+  var parts = [ftyp, moov, mdatHeader];
+  for (var i = 0; i < track.sampleCount; i++){
+    parts.push(file.slice(track.offsets[i],
+                          track.offsets[i] + track.sizes[i]));
+  }
+  return new Blob(parts, { type: "audio/mp4" });
+}
+/* 先頭からボックスヘッダだけ辿って moov と moof を探す（mdat は飛ばす） */
+function bxScanTop(file){
+  var result = { moov: null, moofs: [] };
+  function step(offset, depth){
+    if (offset + 8 > file.size || depth > 200000)
+      return Promise.resolve(result);
+    return file.slice(offset, Math.min(offset + 16, file.size))
+      .arrayBuffer().then(function(ab){
+        var dv = new DataView(ab);
+        var size = dv.getUint32(0);
+        var type = String.fromCharCode(dv.getUint8(4), dv.getUint8(5),
+                                       dv.getUint8(6), dv.getUint8(7));
+        var header = 8;
+        if (size === 1){
+          if (ab.byteLength < 16) return result;
+          size = dv.getUint32(8) * 4294967296 + dv.getUint32(12);
+          header = 16;
+        } else if (size === 0){
+          size = file.size - offset;
+        }
+        if (size < header || offset + size > file.size) return result;
+        if (type === "moov" && !result.moov)
+          result.moov = { offset: offset, size: size, header: header };
+        if (type === "moof")
+          result.moofs.push({ offset: offset, size: size });
+        return step(offset + size, depth + 1);
+      });
+  }
+  return step(0, 0);
+}
+/* 動画ファイルから音声だけの Blob を取り出す。
+   成功: { blob, codec } / 失敗・未対応: null */
+function extractAudioFromVideo(file){
+  return bxScanTop(file).then(function(scan){
+    var moov = scan.moov;
+    if (!moov || moov.size > 268435456) return null;
+    return file.slice(moov.offset, moov.offset + moov.size)
+      .arrayBuffer().then(function(ab){
+        var dv = new DataView(ab);
+        var top = bxList(dv, 0, ab.byteLength);
+        var moovBox = bxFind(top, "moov");
+        if (!moovBox) return null;
+        var traks = bxList(dv, moovBox.data, moovBox.end)
+          .filter(function(b){ return b.type === "trak"; });
+        var track = null;
+        for (var i = 0; i < traks.length; i++){
+          var t = bxParseAudioTrack(dv, traks[i]);
+          if (t && t.codec){ track = t; break; }
+        }
+        if (!track) return null;
+        var fillP = Promise.resolve(true);
+        if (!track.sampleCount){
+          if (!scan.moofs.length) return null;
+          fillP = bxCollectFragments(file, scan.moofs, track,
+                    bxTrexDefaults(dv, moovBox, track.trackId));
+        }
+        return fillP.then(function(ok){
+        if (!ok || !track.sampleCount) return null;
+        /* サンプル範囲がファイル内に収まるか確認 */
+        for (var j = 0; j < track.sampleCount; j++){
+          if (track.offsets[j] < 0 ||
+              track.offsets[j] + track.sizes[j] > file.size)
+            return null;
+        }
+        var blob;
+        if (track.codec === "mp3"){
+          var parts = [];
+          for (var k = 0; k < track.sampleCount; k++)
+            parts.push(file.slice(track.offsets[k],
+                                  track.offsets[k] + track.sizes[k]));
+          blob = new Blob(parts, { type: "audio/mpeg" });
+        } else {
+          blob = bxBuildM4a(file, track);
+        }
+        if (!blob.size || blob.size >= file.size) return null;
+        return { blob: blob, codec: track.codec };
+        });
+      });
+  }).catch(function(){ return null; });
+}
+/* --- 断片化MP4 (moof) のサンプル収集 --- */
+function bxTrexDefaults(dv, moovBox, trackId){
+  var mvex = bxChild(dv, moovBox, "mvex");
+  if (!mvex) return null;
+  var trexs = bxList(dv, mvex.data, mvex.end)
+    .filter(function(b){ return b.type === "trex"; });
+  for (var i = 0; i < trexs.length; i++){
+    var d = trexs[i].data;
+    if (dv.getUint32(d + 4) === trackId){
+      return { duration: dv.getUint32(d + 12), size: dv.getUint32(d + 16) };
+    }
+  }
+  return null;
+}
+function bxCollectFragments(file, moofs, track, defaults){
+  var sizes = [], offsets = [], durations = [];
+  var prevEnd = null;
+  var chain = Promise.resolve();
+  moofs.forEach(function(moof){
+    chain = chain.then(function(){
+      if (moof.size > 67108864) throw new Error("moof too big");
+      return file.slice(moof.offset, moof.offset + moof.size)
+        .arrayBuffer().then(function(ab){
+          var dv = new DataView(ab);
+          var moofBox = bxFind(bxList(dv, 0, ab.byteLength), "moof");
+          if (!moofBox) return;
+          var trafs = bxList(dv, moofBox.data, moofBox.end)
+            .filter(function(b){ return b.type === "traf"; });
+          trafs.forEach(function(traf){
+            var tfhd = bxChild(dv, traf, "tfhd");
+            if (!tfhd) return;
+            var flags = (dv.getUint8(tfhd.data + 1) << 16) |
+                        (dv.getUint8(tfhd.data + 2) << 8) |
+                        dv.getUint8(tfhd.data + 3);
+            var p = tfhd.data + 4;
+            var tid = dv.getUint32(p); p += 4;
+            if (tid !== track.trackId) return;
+            var base = null;
+            if (flags & 0x000001){
+              base = dv.getUint32(p) * 4294967296 + dv.getUint32(p + 4);
+              p += 8;
+            }
+            if (flags & 0x000002) p += 4;
+            var defDur = defaults ? defaults.duration : 0;
+            var defSize = defaults ? defaults.size : 0;
+            if (flags & 0x000008){ defDur = dv.getUint32(p); p += 4; }
+            if (flags & 0x000010){ defSize = dv.getUint32(p); p += 4; }
+            if (base === null){
+              base = (flags & 0x020000) ? moof.offset
+                     : (prevEnd !== null ? prevEnd : moof.offset);
+            }
+            var truns = bxList(dv, traf.data, traf.end)
+              .filter(function(b){ return b.type === "trun"; });
+            var cursor = null;
+            truns.forEach(function(trun){
+              var tflags = (dv.getUint8(trun.data + 1) << 16) |
+                           (dv.getUint8(trun.data + 2) << 8) |
+                           dv.getUint8(trun.data + 3);
+              var q = trun.data + 4;
+              var count = dv.getUint32(q); q += 4;
+              var dataOffset = null;
+              if (tflags & 0x000001){
+                dataOffset = dv.getInt32(q); q += 4;
+              }
+              if (tflags & 0x000004) q += 4;
+              var pos = dataOffset !== null ? base + dataOffset
+                        : (cursor !== null ? cursor
+                                           : moof.offset + moof.size + 8);
+              for (var i = 0; i < count; i++){
+                var dur = defDur, size = defSize;
+                if (tflags & 0x000100){ dur = dv.getUint32(q); q += 4; }
+                if (tflags & 0x000200){ size = dv.getUint32(q); q += 4; }
+                if (tflags & 0x000400) q += 4;
+                if (tflags & 0x000800) q += 4;
+                if (!size) throw new Error("fragment sample size unknown");
+                sizes.push(size);
+                offsets.push(pos);
+                durations.push(dur || 1024);
+                pos += size;
+              }
+              cursor = pos;
+              prevEnd = pos;
+            });
+          });
+        });
+    });
+  });
+  return chain.then(function(){
+    if (!sizes.length) return false;
+    track.sampleCount = sizes.length;
+    track.sizes = new Uint32Array(sizes);
+    track.offsets = new Float64Array(offsets);
+    track.totalBytes = sizes.reduce(function(a, b){ return a + b; }, 0);
+    track.duration = durations.reduce(function(a, b){ return a + b; }, 0);
+    /* stts / stsz を組み直す */
+    var runs = [];
+    durations.forEach(function(d){
+      if (runs.length && runs[runs.length - 1][1] === d) runs[runs.length - 1][0]++;
+      else runs.push([1, d]);
+    });
+    var sttsParts = [bxU32(runs.length)];
+    runs.forEach(function(r){ sttsParts.push(bxU32(r[0]), bxU32(r[1])); });
+    track.sttsBytes = bxFull("stts", 0, 0, bxCat(sttsParts));
+    var stszParts = [bxU32(0), bxU32(sizes.length)];
+    sizes.forEach(function(s){ stszParts.push(bxU32(s)); });
+    track.stszBytes = bxFull("stsz", 0, 0, bxCat(stszParts));
+    return true;
+  });
+}
+
 function loadFiles(files){
-  /* 動画ファイル(MP4/MOV等)も受け付けて、音だけ取り出して再生する */
+  /* 動画ファイル(MP4/MOV等)は音声だけ抽出して保存・再生する。
+     抽出できない形式は元の動画のまま保存する（容量大きめ）。 */
   var list = Array.prototype.slice.call(files).filter(function(f){
     return f.type.indexOf("audio") === 0 || f.type.indexOf("video") === 0 ||
       /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|aif|aiff|mp4|m4v|mov|webm|3gp)$/i.test(f.name);
@@ -2914,33 +3400,49 @@ function loadFiles(files){
   ctx.resume();
   var firstNew = tracks.length;
   var added = 0, failed = 0, done = 0;
+  var extractedFrom = 0, extractedTo = 0, fallbackVideos = 0;
   toast("読み込み中… 0/" + list.length);
   var chainP = Promise.resolve();
   list.forEach(function(file){
     chainP = chainP.then(function(){
-      return readFileBuffer(file).then(decode).then(function(buffer){
-        var name = file.name.replace(/\.[^.]+$/, "");
-        if (!isVideoFile(file)){
+      var name = file.name.replace(/\.[^.]+$/, "");
+      if (!isVideoFile(file)){
+        return readFileBuffer(file).then(decode).then(function(buffer){
           var track = addTrack(name, buffer, false, file);
           idbPutTrack(track, file);
           added++;
-          return;
-        }
-        /* 動画はジャケットの選び方を聞いてから追加する */
-        return extractVideoFrame(file).then(function(frame){
-          return askJacket(file, frame);
-        }).then(function(j){
-          var vtrack = addTrack(name, buffer, false, file,
-            { artwork: j.artwork, artworkType: j.artworkType });
-          idbPutTrack(vtrack, file);
-          added++;
+        }).catch(function(){ failed++; });
+      }
+      /* 動画: まず音声だけ取り出す */
+      toast("動画から音声を取り出し中… " + file.name);
+      return extractAudioFromVideo(file).then(function(res){
+        var storeBlob = res ? res.blob : file;
+        return readFileBuffer(storeBlob).then(decode).catch(function(err){
+          if (!res) throw err;
+          /* 抽出した音声が読めなければ元の動画で再試行 */
+          storeBlob = file;
+          res = null;
+          return readFileBuffer(file).then(decode);
+        }).then(function(buffer){
+          return extractVideoFrame(file).then(function(frame){
+            return askJacket(file, frame);
+          }).then(function(j){
+            var vtrack = addTrack(name, buffer, false, storeBlob,
+              { artwork: j.artwork, artworkType: j.artworkType });
+            idbPutTrack(vtrack, storeBlob);
+            added++;
+            if (res){
+              extractedFrom += file.size;
+              extractedTo += res.blob.size;
+            } else {
+              fallbackVideos++;
+            }
+          });
         });
-      }).catch(function(){
-        failed++;
-      }).then(function(){
-        done++;
-        if (done < list.length) toast("読み込み中… " + done + "/" + list.length);
-      });
+      }).catch(function(){ failed++; });
+    }).then(function(){
+      done++;
+      if (done < list.length) toast("読み込み中… " + done + "/" + list.length);
     });
   });
   chainP.then(function(){
@@ -2948,9 +3450,15 @@ function loadFiles(files){
       /* 曲を追加しても今開いているタブのままにする。
          勝手にプレーヤー画面へ飛ばない。 */
       loadTrack(firstNew, true);
-      toast(failed > 0
-        ? added + "曲追加したよ（" + failed + "曲は形式が合わず読み込めなかった）"
-        : added + "曲追加したよ");
+      var msg = added + "曲追加したよ";
+      if (extractedFrom > 0)
+        msg += "（動画 " + fmtBytes(extractedFrom) + " → 音声 " +
+               fmtBytes(extractedTo) + " にして保存）";
+      if (fallbackVideos > 0)
+        msg += "（音声だけ取り出せない動画はそのまま保存したよ。容量大きめ）";
+      if (failed > 0)
+        msg += "（" + failed + "曲は形式が合わず読み込めなかった）";
+      toast(msg);
     } else {
       toast("読み込めなかった… 別の形式（MP3など）で試してみて");
     }
